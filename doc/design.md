@@ -225,7 +225,13 @@ The system follows a layered architecture design with clear separation of concer
 | device_id | INTEGER | Primary key |
 | device_name | TEXT | Device name |
 | device_ip | TEXT | Device IP address |
-| location | TEXT | Installation location |
+| railway_location | TEXT | Railway name (e.g., "成渝铁路") |
+| railway_direction | TEXT | Railway line direction ("上行线" or "下行线") |
+| distance_from_reference | REAL | Distance from reference point (meters) |
+| left_boundary_distance | REAL | Left track boundary distance (m) |
+| left_boundary_angle | REAL | Left track boundary angle (degrees) |
+| right_boundary_distance | REAL | Right track boundary distance (m) |
+| right_boundary_angle | REAL | Right track boundary angle (degrees) |
 | status | TEXT | Online/offline status |
 | last_heartbeat | TIMESTAMP | Last communication time |
 | registered_at | TIMESTAMP | Registration timestamp |
@@ -267,19 +273,19 @@ The system follows a layered architecture design with clear separation of concer
 #### 4.3.1 Device Management APIs
 - `POST /api/devices/register` - Register new MCU device
   - **Request Format**: `application/x-www-form-urlencoded` (for MCU) or `application/json` (for web)
-  - **Form Fields**: `device_id`, `device_name`, `location`, `hardware_version`, `firmware_version`
-  - **JSON Body**: `{"device_id": "string", "device_name": "string", "location": "string", "hardware_version": "string", "firmware_version": "string"}`
-  - **Response**: `{"success": true, "device_id": "string", "auth_token": "string"}` (JSON) or `device_id|auth_token` (text for MCU)
+  - **Form Fields**: `device_id`, `device_name`, `railway_location`, `railway_direction`, `distance_from_reference`, `left_boundary_distance`, `left_boundary_angle`, `right_boundary_distance`, `right_boundary_angle`, `hardware_version`, `firmware_version`
+  - **JSON Body**: `{"device_id": "string", "device_name": "string", "railway_location": "成渝铁路", "railway_direction": "下行线", "distance_from_reference": 1234.5, "left_boundary_distance": 5.0, "left_boundary_angle": 15.0, "right_boundary_distance": 5.0, "right_boundary_angle": -15.0, "hardware_version": "string", "firmware_version": "string"}`
+  - **Response**: `{"success": true, "device_id": "string", "auth_token": "string", "location": "位于成渝铁路，下行线，1234.5米处"}` (JSON) or `device_id|auth_token|location` (text for MCU)
 - `GET /api/devices` - Get all devices with status
   - **Headers**: `Authorization: Bearer {user_token}`
-  - **Response**: `[{"device_id": "string", "device_name": "string", "location": "string", "status": "online/offline", "last_heartbeat": "timestamp"}]`
+  - **Response**: `[{"device_id": "string", "device_name": "string", "location": "位于成渝铁路，下行线，1234.5米处", "railway_location": "成渝铁路", "status": "online/offline", "last_heartbeat": "timestamp"}]`
 - `GET /api/devices/{id}` - Get specific device details
   - **Headers**: `Authorization: Bearer {user_token}`
-  - **Response**: `{"device_id": "string", "device_name": "string", "location": "string", "status": "online/offline", "last_heartbeat": "timestamp", "hardware_version": "string", "firmware_version": "string"}`
+  - **Response**: `{"device_id": "string", "device_name": "string", "location": "位于成渝铁路，下行线，1234.5米处", "railway_location": "成渝铁路", "railway_direction": "下行线", "distance_from_reference": 1234.5, "left_boundary_distance": 5.0, "left_boundary_angle": 15.0, "right_boundary_distance": 5.0, "right_boundary_angle": -15.0, "status": "online/offline", "last_heartbeat": "timestamp", "hardware_version": "string", "firmware_version": "string"}`
 - `PUT /api/devices/{id}` - Update device information
   - **Headers**: `Authorization: Bearer {user_token}`
-  - **Request Body**: `{"device_name": "string", "location": "string"}`
-  - **Response**: `{"success": true, "device": {...}}`
+  - **Request Body**: `{"device_name": "string", "railway_location": "成渝铁路", "railway_direction": "下行线", "distance_from_reference": 1234.5, "left_boundary_distance": 5.0, "left_boundary_angle": 15.0, "right_boundary_distance": 5.0, "right_boundary_angle": -15.0}`
+  - **Response**: `{"success": true, "device": {"location": "位于成渝铁路，下行线，1234.5米处", ...}}`
 - `DELETE /api/devices/{id}` - Remove device
   - **Headers**: `Authorization: Bearer {user_token}`
   - **Response**: `{"success": true}`
@@ -508,11 +514,15 @@ The system follows a layered architecture design with clear separation of concer
 - **Framework**: React 18+
 - **State Management**: Redux Toolkit
 - **Routing**: React Router
-- **UI Components**: Material-UI or Ant Design
+- **UI Components**: Material-UI or Ant Design (with Chinese language support)
 - **HTTP Client**: Axios
 - **WebSocket Client**: Socket.io-client
 - **Authentication**: JWT-based with token refresh
 - **Error Handling**: Comprehensive error boundaries and error messages
+- **Language**: Chinese (Simplified)
+  - **UI Text**: All interface elements in Chinese
+  - **Error Messages**: Chinese language error messages
+  - **Documentation**: Chinese language tooltips and help text
 
 ### 5.1.1 WebSocket Client Implementation
 - **Connection Management**: Persistent WebSocket connection with automatic reconnection
@@ -530,25 +540,59 @@ The system follows a layered architecture design with clear separation of concer
 
 ### 5.2 User Interface
 
-#### 5.2.1 Login Page
-- **Components**: Username input, password input, login button, registration link
+#### 5.2.1 Global UI Elements
+- **Logo**: 吉利学院 logo displayed prominently in the header of all pages
+  - **Location**: Top left corner of the header
+  - **Source**: Official logo from `https://www.guc.edu.cn/`
+  - **Size**: Responsive, approximately 80px height
+- **Project Name**: "铁路落石检测系统" displayed prominently in the header
+  - **Location**: Center of the header, next to the logo
+  - **Font Size**: 20px for desktop, responsive for mobile
+  - **Font Weight**: Bold
+- **Header**: Consistent header across all pages containing logo and project name
+- **Footer**: Contains copyright information for "吉利学院"
+
+#### 5.2.2 Login Page
+- **Components**: 吉利学院 logo, project name "铁路落石检测系统", username input, password input, login button, registration link
+- **Layout**: Vertical centering with logo and project name at the top
 - **Features**: Form validation, error handling, loading state
 
-#### 5.2.2 Dashboard Page
-- **Components**: Device status cards, system overview metrics, warning notifications
+#### 5.2.3 Dashboard Page
+- **Components**: Header with logo and project name, device status cards, system overview metrics, warning notifications
 - **Features**: Real-time updates, device filtering, quick action buttons
 
-#### 5.2.3 Detection History Page
-- **Components**: Event list table, image gallery, filter controls
+#### 5.2.4 Detection History Page
+- **Components**: Header with logo and project name, event list table, image gallery, filter controls
 - **Features**: Pagination, sorting, event details modal
 
-#### 5.2.4 Warning Notification Page
-- **Components**: Active alerts list, historical alerts timeline, alert severity indicators
+#### 5.2.5 Warning Notification Page
+- **Components**: Header with logo and project name, active alerts list, historical alerts timeline, alert severity indicators
 - **Features**: Alert acknowledgment, alert filtering
 
-#### 5.2.5 Device Configuration Page
-- **Components**: Device list, configuration form, command sender
-- **Features**: Real-time configuration updates, command history
+#### 5.2.6 Device Configuration Page
+- **Components**: 
+  - Header with logo and project name
+  - Device list
+  - Configuration form with the following fields:
+    - **Railway Location**: Dropdown selection with "成渝铁路" as default
+    - **Railway Direction**: Dropdown selection with options "上行线" and "下行线"
+    - **Distance from Reference**: Numeric input for distance in meters
+    - **Device Name**: Text input for device identifier
+    - **Device Parameters**:
+      - **左侧近轨边界** (Left Track Boundary):
+        - **距离(m)** (Distance): Numeric input
+        - **偏角(度)** (Angle): Numeric input
+      - **右侧近轨边界** (Right Track Boundary):
+        - **距离(m)** (Distance): Numeric input
+        - **偏角(度)** (Angle): Numeric input
+  - Command sender
+- **Features**: 
+  - Real-time configuration updates
+  - Command history
+  - Form validation for all configuration fields
+  - Default values for railway location ("成渝铁路")
+  - Automatic location string generation based on railway location, direction, and distance
+  - Location format: "位于成渝铁路，下行线，xxxx米处"
 
 ### 5.3 User Flows
 

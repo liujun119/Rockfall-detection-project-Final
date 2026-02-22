@@ -35,7 +35,7 @@ The Railway Rockfall Detection System is designed to monitor railway tracks for 
 1. **Device Management**
    - API for MCU device registration and authentication
    - API for maintaining heartbeat connections with MCU devices
-   - API for querying MCU device status (online/offline, battery level, etc.)
+   - API for querying MCU device status (online/offline, etc.)
    - API for web client to manage deployed MCU devices
 
 2. **Data Processing**

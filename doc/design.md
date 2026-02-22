@@ -55,31 +55,60 @@ The system follows a layered architecture design with clear separation of concer
 - **Operating Temperature**: -40°C to 125°C
 
 #### 3.1.2 Software Architecture
-- **Firmware**: STM32CubeIDE or Arduino-based (with STM32 support)
-- **Data Processing Module**: Handles lidar data analysis for rockfall detection
-- **Communication Module**: Manages server connection and data transmission
-- **Camera Control Module**: Controls camera triggering and image capture
-- **Command Execution Module**: Processes and executes server commands
-- **Heartbeat Module**: Maintains regular connection with server
+- **Firmware**: STM32CubeIDE with FreeRTOS integration
+- **RTOS**: FreeRTOS for task scheduling and resource management
+- **Data Processing Module**: Handles lidar data analysis for rockfall detection (FreeRTOS task)
+- **AI Module**: Performs image recognition for rockfall verification (FreeRTOS task)
+- **Communication Module**: Manages server connection and data transmission (FreeRTOS task)
+- **Camera Control Module**: Controls camera triggering and image capture (FreeRTOS task)
+- **Command Execution Module**: Processes and executes server commands (FreeRTOS task)
+- **Heartbeat Module**: Maintains regular connection with server (FreeRTOS task)
 - **Security Module**: Handles authentication and data encryption
 
 #### 3.1.3 Core Functions
 1. **Lidar Data Processing**: Algorithm to detect changes in the railway track area
 2. **Camera Triggering**: Activate camera when rockfall is detected
-3. **Image Upload**: Send captured images to server
-4. **Command Execution**: Execute remote commands from server
-5. **Heartbeat Transmission**: Send periodic status updates to server
+3. **AI Image Recognition**: Perform image recognition to verify rockfall detection
+4. **Image Upload**: Send captured images to server
+5. **Command Execution**: Execute remote commands from server
+6. **Heartbeat Transmission**: Send periodic status updates to server
 
-#### 3.1.4 Communication Interface
+#### 3.1.4 FreeRTOS Configuration
 
-##### 3.1.4.1 Server Communication
+##### 3.1.4.1 Task Priorities
+| Task | Priority | Stack Size | Description |
+|------|----------|------------|-------------|
+| **Data Processing Task** | High (4) | 2048 bytes | Handles real-time lidar data processing |
+| **AI Verification Task** | High (3) | 4096 bytes | Performs image recognition for rockfall verification |
+| **Communication Task** | Medium (2) | 3072 bytes | Manages server communication |
+| **Camera Control Task** | Medium (2) | 1024 bytes | Controls camera operations |
+| **Command Execution Task** | Medium (2) | 1024 bytes | Processes server commands |
+| **Heartbeat Task** | Low (1) | 512 bytes | Maintains server connection |
+
+##### 3.1.4.2 Memory Management
+- **Heap Configuration**: FreeRTOS heap_4 for dynamic memory allocation
+- **Memory Protection**: MPU (Memory Protection Unit) enabled for task isolation
+- **Stack Overflow Protection**: Enabled for all tasks
+
+##### 3.1.4.3 Inter-Task Communication
+- **Queues**: For data transfer between tasks
+- **Semaphores**: For resource synchronization
+- **Event Groups**: For task coordination
+
+##### 3.1.4.4 System Tick
+- **Tick Rate**: 1000 Hz (1ms tick period)
+- **Scheduler**: Preemptive scheduler with time slicing
+
+#### 3.1.5 Communication Interface
+
+##### 3.1.5.1 Server Communication
 - **Protocol**: HTTP
 - **Authentication**: Bearer token (device-specific JWT)
 - **Data Format**: `application/x-www-form-urlencoded` (lightweight form data)
 - **Polling Interval**: Configurable, default 5 seconds for normal operation
 - **Fast Command Delivery**: Implement long-polling for critical commands (timeout 25 seconds)
 
-##### 3.1.4.2 Data Transmission Endpoints
+##### 3.1.5.2 Data Transmission Endpoints
 
 1. **Detection Results**
    - **Endpoint**: `POST /api/detections`
@@ -101,7 +130,7 @@ The system follows a layered architecture design with clear separation of concer
    - **Example**: `status=online&signal_strength=-75&firmware_version=1.0.0`
    - **Response Handling**: Check for pending commands in simple text format
 
-##### 3.1.4.3 Command Reception
+##### 3.1.5.3 Command Reception
 
 1. **Command Polling**
    - **Endpoint**: `GET /api/devices/{id}/commands`
@@ -123,7 +152,7 @@ The system follows a layered architecture design with clear separation of concer
    - **Fields**: `status`, `execution_result`
    - **Example**: `status=executed&execution_result=success`
 
-##### 3.1.4.4 Command Types
+##### 3.1.5.4 Command Types
 
 | Command Type | Description | Parameters |
 |-------------|-------------|-------------|
@@ -132,13 +161,13 @@ The system follows a layered architecture design with clear separation of concer
 | `restart` | Restart the MCU device | N/A |
 
 
-##### 3.1.4.5 Error Handling
+##### 3.1.5.5 Error Handling
 - **Connection Errors**: Retry with exponential backoff
 - **Authentication Errors**: Re-register device if token expired
 - **Server Errors**: Store data locally and retry later
 - **Timeout Handling**: Configure appropriate timeouts for different operations
 
-##### 3.1.4.6 Data Storage
+##### 3.1.5.6 Data Storage
 - **Local Buffer**: Store detection data and images when server is unavailable
 - **Buffer Size**: Configurable based on available memory
 - **Buffer Management**: FIFO queue with oldest data discarded when full
@@ -184,6 +213,9 @@ The system follows a layered architecture design with clear separation of concer
 - **Database**: SQLite
 - **Authentication**: JWT-based
 - **File Storage**: Local filesystem for images
+- **API Documentation**: Swagger/OpenAPI
+  - **FastAPI**: Built-in Swagger UI
+  - **Flask**: Flasgger or Flask-RESTPlus for Swagger integration
 
 ### 4.2 Database Schema
 
@@ -337,31 +369,51 @@ The system follows a layered architecture design with clear separation of concer
   - **Request Body**: `{"old_password": "string", "new_password": "string"}`
   - **Response**: `{"success": true}`
 
-### 4.4 Server Logic
+### 4.4 API Documentation
 
-#### 4.4.1 Real-time Data Processing
+#### 4.4.1 Swagger Integration
+- **FastAPI Implementation**: Utilizes built-in Swagger UI at `/docs` endpoint
+- **Flask Implementation**: Uses Flasgger library for Swagger UI at `/apidocs` endpoint
+- **OpenAPI Specification**: Automatically generated from API route definitions
+- **Interactive Testing**: Allows users to test API endpoints directly from the Swagger UI
+
+#### 4.4.2 Swagger UI Features
+- **Endpoint Documentation**: Comprehensive documentation for all API endpoints
+- **Request/Response Examples**: Sample requests and responses for each endpoint
+- **Authentication Support**: JWT token input for protected endpoints
+- **Parameter Validation**: Automatic validation of request parameters
+- **Response Codes**: Documentation of all possible HTTP response codes
+
+#### 4.4.3 Access Control
+- **Public Access**: Swagger UI is accessible without authentication
+- **API Testing**: Requires valid JWT token for testing protected endpoints
+- **Production Mode**: Swagger UI can be disabled in production for security
+
+### 4.5 Server Logic
+
+#### 4.5.1 Real-time Data Processing
 - **Detection Handler**: Process incoming detection events and store in database
 - **Image Handler**: Receive and store images, associate with detection events
 - **Heartbeat Handler**: Update device status based on heartbeat signals
 
-#### 4.4.2 Command Processing
+#### 4.5.2 Command Processing
 - **Command Queue**: Manage pending commands for devices
 - **Command Delivery**: Ensure reliable command transmission to devices
 - **Execution Verification**: Confirm command execution status
 
-#### 4.4.3 Notification System
+#### 4.5.3 Notification System
 - **WebSocket Server**: Provide real-time notifications to web clients
 - **Alert Generator**: Create alerts based on detection severity
 - **Notification Filter**: Deliver relevant notifications to appropriate users
 
-#### 4.4.4 WebSocket Interface
+#### 4.5.4 WebSocket Interface
 
-##### 4.4.4.1 Connection Establishment
+##### 4.5.4.1 Connection Establishment
 - **Endpoint**: `ws://{server_address}/ws/notifications`
 - **Headers**: `Authorization: Bearer {user_token}`
 - **Connection Lifecycle**: Persistent connection maintained during user session
 
-##### 4.4.4.2 Message Formats
+##### 4.5.4.2 Message Formats
 
 **Server to Client Messages:**
 
@@ -421,14 +473,14 @@ The system follows a layered architecture design with clear separation of concer
    }
    ```
 
-##### 4.4.4.3 Reconnection Strategy
+##### 4.5.4.3 Reconnection Strategy
 - **Automatic Reconnection**: Web client should attempt to reconnect on connection loss
 - **Backoff Strategy**: Exponential backoff for reconnection attempts
 - **Message Queue**: Server maintains pending notifications during brief disconnections
 
-#### 4.4.5 Command Delivery Interface
+#### 4.5.5 Command Delivery Interface
 
-##### 4.4.5.1 Command Polling
+##### 4.5.5.1 Command Polling
 - **Endpoint**: `GET /api/devices/{id}/commands`
 - **Headers**: `Authorization: Bearer {device_auth_token}`
 - **Query Parameters**: `?mode=long` (for long-polling)
@@ -438,13 +490,13 @@ The system follows a layered architecture design with clear separation of concer
 - **Timeout**: 25 seconds for long-polling
 - **Fast Path**: Critical commands (e.g., alarm confirmation) are prioritized for immediate delivery
 
-##### 4.4.5.2 Command Execution Confirmation
+##### 4.5.5.2 Command Execution Confirmation
 - **Endpoint**: `POST /api/commands/{id}/execute`
 - **Headers**: `Authorization: Bearer {device_auth_token}`
 - **Request Body**: `{"status": "executed", "execution_result": "success"}`
 - **Response**: `{"success": true}`
 
-##### 4.4.5.3 Fast Command Delivery
+##### 4.5.5.3 Fast Command Delivery
 - **Implementation**: Long-polling with server-side event notification
 - **Response Time**: <2 seconds for critical commands
 - **Prioritization**: Alarm confirmation commands get highest priority
@@ -524,7 +576,7 @@ The system follows a layered architecture design with clear separation of concer
 
 ### 6.1 Rockfall Detection Flow
 ```
-Lidar Sensor → MCU Data Processing → Rockfall Detected → Camera Trigger → Image Capture → Data Transmission to Server → Server Storage → Web Client Notification
+Lidar Sensor → MCU Data Processing → Rockfall Detected → Camera Trigger → Image Capture → AI Verification → Data Transmission to Server → Server Storage → Web Client Notification
 ```
 
 ### 6.2 Command Execution Flow

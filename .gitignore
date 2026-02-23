@@ -3,3 +3,64 @@ __pycache__/
 *.pyc
 *.pyo
 *.pyd
+
+# Node.js 依赖
+node_modules/
+package-lock.json
+
+# 环境变量文件
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# React/Vite 构建产物
+dist/
+build/
+.vite/
+*.local
+
+# 数据库文件
+*.db
+database/
+
+# 上传文件
+uploads/
+
+# 日志文件
+*.log
+
+# IDE 相关
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 操作系统相关
+Thumbs.db
+.DS_Store
+Desktop.ini
+
+# 临时文件
+tmp/
+temp/
+
+# 构建工具
+.npm/
+yarn-debug.log*
+yarn-error.log*
+yarn.lock
+pnpm-debug.log*
+lerna-debug.log*
+
+# 测试覆盖率
+coverage/
+*.lcov
+
+# 类型定义
+*.tsbuildinfo
+
+# 外部依赖
+extern/

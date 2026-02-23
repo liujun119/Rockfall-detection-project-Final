@@ -1,0 +1,200 @@
+const initSqlJs = require('sql.js');
+const fs = require('fs');
+const path = require('path');
+const config = require('../config');
+
+let db = null;
+
+// 初始化数据库
+async function initDatabase() {
+  try {
+    const SQL = await initSqlJs();
+    
+    // 尝试读取现有数据库文件
+    let dbBuffer;
+    const dbPath = path.resolve(__dirname, '..', config.database.path);
+    
+    try {
+      if (fs.existsSync(dbPath)) {
+        dbBuffer = fs.readFileSync(dbPath);
+      }
+    } catch (err) {
+      console.error('Error reading database file:', err);
+    }
+    
+    // 创建或加载数据库
+    if (dbBuffer) {
+      db = new SQL.Database(dbBuffer);
+    } else {
+      db = new SQL.Database();
+    }
+    
+    console.log('Connected to the SQLite database.');
+    
+    // 创建设备表
+    db.run(`
+      CREATE TABLE IF NOT EXISTS devices (
+        device_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        device_name TEXT NOT NULL,
+        device_ip TEXT,
+        railway_location TEXT NOT NULL DEFAULT '成渝铁路',
+        railway_direction TEXT NOT NULL DEFAULT '下行线',
+        distance_from_reference REAL NOT NULL DEFAULT 0.0,
+        left_boundary_distance REAL NOT NULL DEFAULT 5.0,
+        left_boundary_angle REAL NOT NULL DEFAULT 15.0,
+        right_boundary_distance REAL NOT NULL DEFAULT 5.0,
+        right_boundary_angle REAL NOT NULL DEFAULT -15.0,
+        status TEXT DEFAULT 'offline',
+        last_heartbeat TIMESTAMP,
+        registered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        hardware_version TEXT,
+        firmware_version TEXT
+      )
+    `);
+
+    // 创建检测事件表
+    db.run(`
+      CREATE TABLE IF NOT EXISTS detections (
+        event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        device_id INTEGER NOT NULL,
+        event_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        severity INTEGER NOT NULL,
+        status TEXT DEFAULT 'active',
+        description TEXT,
+        image_path TEXT,
+        FOREIGN KEY (device_id) REFERENCES devices (device_id)
+      )
+    `);
+
+    // 创建用户表
+    db.run(`
+      CREATE TABLE IF NOT EXISTS users (
+        user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        username TEXT UNIQUE NOT NULL,
+        password_hash TEXT NOT NULL,
+        email TEXT UNIQUE NOT NULL,
+        role TEXT DEFAULT 'operator',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    // 创建命令表
+    db.run(`
+      CREATE TABLE IF NOT EXISTS commands (
+        command_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        device_id INTEGER NOT NULL,
+        command_type TEXT NOT NULL,
+        command_data TEXT,
+        status TEXT DEFAULT 'pending',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        executed_at TIMESTAMP,
+        FOREIGN KEY (device_id) REFERENCES devices (device_id)
+      )
+    `);
+
+    // 创建默认管理员用户
+    const bcrypt = require('bcryptjs');
+    const adminPassword = bcrypt.hashSync('admin123', 10);
+    
+    // 检查是否已存在管理员用户
+    const stmt = db.prepare('SELECT * FROM users WHERE username = ?');
+    const result = stmt.get(['admin']);
+    stmt.free();
+    
+    if (!result) {
+      db.run(
+        `INSERT INTO users (username, password_hash, email, role) VALUES (?, ?, ?, ?)`,
+        ['admin', adminPassword, 'admin@example.com', 'admin']
+      );
+      console.log('Admin user created.');
+    } else {
+      console.log('Admin user already exists.');
+    }
+    
+    // 保存数据库到文件
+    saveDatabase();
+    
+  } catch (error) {
+    console.error('Error initializing database:', error);
+  }
+}
+
+// 保存数据库到文件
+function saveDatabase() {
+  try {
+    if (db) {
+      const dbPath = path.resolve(__dirname, '..', config.database.path);
+      const data = db.export();
+      const buffer = Buffer.from(data);
+      fs.writeFileSync(dbPath, buffer);
+      // console.log('Database saved to file.');
+    }
+  } catch (error) {
+    console.error('Error saving database:', error);
+  }
+}
+
+// 包装数据库操作函数
+class Database {
+  // 执行SQL语句（无返回结果）
+  static run(sql, params = []) {
+    return new Promise((resolve, reject) => {
+      try {
+        const stmt = db.prepare(sql);
+        const result = stmt.run(params);
+        stmt.free();
+        saveDatabase();
+        resolve(result);
+      } catch (error) {
+        reject(error);
+      }
+    });
+  }
+  
+  // 执行SQL语句（返回单个结果）
+  static get(sql, params = []) {
+    return new Promise((resolve, reject) => {
+      try {
+        const stmt = db.prepare(sql);
+        const result = stmt.get(params);
+        stmt.free();
+        resolve(result);
+      } catch (error) {
+        reject(error);
+      }
+    });
+  }
+  
+  // 执行SQL语句（返回多个结果）
+  static all(sql, params = []) {
+    return new Promise((resolve, reject) => {
+      try {
+        const stmt = db.prepare(sql);
+        const result = stmt.all(params);
+        stmt.free();
+        resolve(result);
+      } catch (error) {
+        reject(error);
+      }
+    });
+  }
+  
+  // 执行SQL语句（返回迭代器）
+  static each(sql, params = []) {
+    return new Promise((resolve, reject) => {
+      try {
+        const stmt = db.prepare(sql);
+        const result = stmt.iterate(params);
+        resolve(result);
+      } catch (error) {
+        reject(error);
+      }
+    });
+  }
+}
+
+// 初始化数据库
+initDatabase();
+
+// 导出数据库实例
+module.exports = Database;

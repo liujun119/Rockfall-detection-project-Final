@@ -1,0 +1,174 @@
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import axios from 'axios';
+
+// API基础URL
+const API_BASE_URL = 'http://localhost:8000/api';
+
+// 获取所有设备
+export const fetchDevices = createAsyncThunk(
+  'devices/fetchAll',
+  async (_, { rejectWithValue, getState }) => {
+    try {
+      const { user } = getState();
+      const response = await axios.get(`${API_BASE_URL}/devices`, {
+        headers: {
+          Authorization: `Bearer ${user.token}`
+        }
+      });
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data || { message: '获取设备失败' });
+    }
+  }
+);
+
+// 获取设备详情
+export const fetchDeviceById = createAsyncThunk(
+  'devices/fetchById',
+  async (deviceId, { rejectWithValue, getState }) => {
+    try {
+      const { user } = getState();
+      const response = await axios.get(`${API_BASE_URL}/devices/${deviceId}`, {
+        headers: {
+          Authorization: `Bearer ${user.token}`
+        }
+      });
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data || { message: '获取设备详情失败' });
+    }
+  }
+);
+
+// 更新设备信息
+export const updateDevice = createAsyncThunk(
+  'devices/update',
+  async ({ deviceId, deviceData }, { rejectWithValue, getState }) => {
+    try {
+      const { user } = getState();
+      const response = await axios.put(`${API_BASE_URL}/devices/${deviceId}`, deviceData, {
+        headers: {
+          Authorization: `Bearer ${user.token}`
+        }
+      });
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data || { message: '更新设备失败' });
+    }
+  }
+);
+
+// 删除设备
+export const deleteDevice = createAsyncThunk(
+  'devices/delete',
+  async (deviceId, { rejectWithValue, getState }) => {
+    try {
+      const { user } = getState();
+      const response = await axios.delete(`${API_BASE_URL}/devices/${deviceId}`, {
+        headers: {
+          Authorization: `Bearer ${user.token}`
+        }
+      });
+      return { success: response.data.success, deviceId };
+    } catch (error) {
+      return rejectWithValue(error.response?.data || { message: '删除设备失败' });
+    }
+  }
+);
+
+const devicesSlice = createSlice({
+  name: 'devices',
+  initialState: {
+    devices: [],
+    currentDevice: null,
+    loading: false,
+    error: null
+  },
+  reducers: {
+    clearError: (state) => {
+      state.error = null;
+    },
+    updateDeviceStatus: (state, action) => {
+      const { device_id, status } = action.payload;
+      const device = state.devices.find(d => d.device_id === device_id);
+      if (device) {
+        device.status = status;
+      }
+    }
+  },
+  extraReducers: (builder) => {
+    builder
+      // 获取所有设备
+      .addCase(fetchDevices.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchDevices.fulfilled, (state, action) => {
+        state.loading = false;
+        state.devices = action.payload;
+        state.error = null;
+      })
+      .addCase(fetchDevices.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload?.message || '获取设备失败';
+      })
+      // 获取设备详情
+      .addCase(fetchDeviceById.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchDeviceById.fulfilled, (state, action) => {
+        state.loading = false;
+        state.currentDevice = action.payload;
+        state.error = null;
+      })
+      .addCase(fetchDeviceById.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload?.message || '获取设备详情失败';
+      })
+      // 更新设备
+      .addCase(updateDevice.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(updateDevice.fulfilled, (state, action) => {
+        state.loading = false;
+        // 更新当前设备
+        if (state.currentDevice && state.currentDevice.device_id === action.payload.device.device_id) {
+          state.currentDevice = action.payload.device;
+        }
+        // 更新设备列表中的设备
+        const index = state.devices.findIndex(d => d.device_id === action.payload.device.device_id);
+        if (index !== -1) {
+          state.devices[index] = action.payload.device;
+        }
+        state.error = null;
+      })
+      .addCase(updateDevice.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload?.message || '更新设备失败';
+      })
+      // 删除设备
+      .addCase(deleteDevice.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(deleteDevice.fulfilled, (state, action) => {
+        state.loading = false;
+        // 从设备列表中移除删除的设备
+        state.devices = state.devices.filter(d => d.device_id !== action.payload.deviceId);
+        // 如果当前设备被删除，清空当前设备
+        if (state.currentDevice && state.currentDevice.device_id === action.payload.deviceId) {
+          state.currentDevice = null;
+        }
+        state.error = null;
+      })
+      .addCase(deleteDevice.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload?.message || '删除设备失败';
+      });
+  }
+});
+
+export const { clearError, updateDeviceStatus } = devicesSlice.actions;
+export default devicesSlice.reducer;

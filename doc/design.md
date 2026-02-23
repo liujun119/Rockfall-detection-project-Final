@@ -8,7 +8,7 @@
 ### 1.2 系统概述
 铁路落石检测系统旨在使用激光雷达技术监控铁路轨道上的潜在落石。该系统由三个主要组件组成：
 1. **硬件层**：MCU设备、激光雷达传感器和摄像头
-2. **服务器层**：基于Python的后端，使用SQLite数据库
+2. **服务器层**：基于Node.js的后端，使用SQLite数据库
 3. **Web客户端层**：基于React的前端，用于系统管理和监控
 
 ## 2. 系统架构
@@ -25,7 +25,7 @@
          v
 +------------------+
 |   Server Layer     |
-|  (Python/SQLite)   |
+|  (Node.js/SQLite)  |
 +------------------+
          |
          v
@@ -207,14 +207,17 @@
 ## 4. 服务器层设计
 
 ### 4.1 技术栈
-- **语言**：Python 3.9+
-- **Web框架**：Flask或FastAPI
-- **数据库**：SQLite
-- **认证**：基于JWT
+- **语言**：Node.js 14.0+
+- **Web框架**：Express.js
+- **数据库**：SQLite（使用sqlite3或better-sqlite3模块）
+- **认证**：基于JWT（使用jsonwebtoken模块）
 - **文件存储**：本地文件系统用于图像
-- **API文档**：Swagger/OpenAPI
-  - **FastAPI**：内置Swagger UI
-  - **Flask**：使用Flasgger或Flask-RESTPlus进行Swagger集成
+- **API文档**：Swagger/OpenAPI（使用swagger-ui-express和openapi-jsdoc模块）
+- **其他模块**：
+  - **cors**：处理跨域请求
+  - **multer**：处理文件上传
+  - **bcrypt**：密码哈希
+  - **socket.io**：WebSocket实时通信
 
 ### 4.2 数据库架构
 
@@ -377,9 +380,8 @@
 ### 4.4 API文档
 
 #### 4.4.1 Swagger集成
-- **FastAPI实现**：在`/docs`端点使用内置Swagger UI
-- **Flask实现**：使用Flasgger库在`/apidocs`端点实现Swagger UI
-- **OpenAPI规范**：从API路由定义自动生成
+- **Express.js实现**：使用swagger-ui-express和openapi-jsdoc模块在`/api-docs`端点实现Swagger UI
+- **OpenAPI规范**：使用JSDoc注释自动生成
 - **交互式测试**：允许用户直接从Swagger UI测试API端点
 
 #### 4.4.2 Swagger UI功能
@@ -667,7 +669,7 @@ MCU → Heartbeat Packet → Server → Status Update → Database → Web Clien
 - 开发与服务器的通信协议
 
 #### 阶段2：服务器后端
-- 设置带有API端点的Python后端
+- 设置带有API端点的Node.js后端
 - 实现数据库架构和数据模型
 - 开发设备管理和数据处理逻辑
 

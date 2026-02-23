@@ -97,11 +97,10 @@ async function initDatabase() {
     const adminPassword = bcrypt.hashSync('admin123', 10);
     
     // 检查是否已存在管理员用户
-    const stmt = db.prepare('SELECT * FROM users WHERE username = ?');
-    const result = stmt.get(['admin']);
-    stmt.free();
+    const result = db.exec('SELECT * FROM users WHERE username = "admin"');
+    const adminExists = result.length > 0 && result[0].values.length > 0;
     
-    if (!result) {
+    if (!adminExists) {
       db.run(
         `INSERT INTO users (username, password_hash, email, role) VALUES (?, ?, ?, ?)`,
         ['admin', adminPassword, 'admin@example.com', 'admin']
@@ -155,10 +154,24 @@ class Database {
   static get(sql, params = []) {
     return new Promise((resolve, reject) => {
       try {
-        const stmt = db.prepare(sql);
-        const result = stmt.get(params);
-        stmt.free();
-        resolve(result);
+        // 使用exec方法执行查询
+        const result = db.exec(sql, params);
+        
+        // 处理结果
+        if (result.length > 0 && result[0].values.length > 0) {
+          const row = result[0].values[0];
+          const columns = result[0].columns;
+          const rowObj = {};
+          
+          // 将结果转换为对象
+          for (let i = 0; i < columns.length; i++) {
+            rowObj[columns[i]] = row[i];
+          }
+          
+          resolve(rowObj);
+        } else {
+          resolve(null);
+        }
       } catch (error) {
         reject(error);
       }

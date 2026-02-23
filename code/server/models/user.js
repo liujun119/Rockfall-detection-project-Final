@@ -51,6 +51,9 @@ class User {
 
   // 验证密码
   static verifyPassword(user, password) {
+    if (!user || !user.password_hash) {
+      return false;
+    }
     return bcrypt.compareSync(password, user.password_hash);
   }
 

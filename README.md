@@ -27,6 +27,29 @@ railway-rockfall-detection/
 
 ## 安装教程
 
+### 前置要求
+
+#### 安装 Node.js 和 npm
+
+1. **下载 Node.js**
+   - 访问 [Node.js 官方网站](https://nodejs.org/zh-cn/download/)
+   - 下载并安装 LTS 版本（推荐 18.0+）
+   - 按照安装向导完成安装
+
+2. **验证安装**
+   ```bash
+   # 检查 Node.js 版本
+   node -v
+   
+   # 检查 npm 版本
+   npm -v
+   ```
+
+3. **更新 npm（可选）**
+   ```bash
+   npm install -g npm@latest
+   ```
+
 ### 1. 服务器端安装
 
 #### 1.1 安装依赖
@@ -119,7 +142,7 @@ POST http://localhost:8000/api/devices/register
 ## 技术栈
 
 ### 服务器端
-- Node.js 14.0+
+- Node.js 18.0+
 - Express.js
 - SQLite
 - JWT认证

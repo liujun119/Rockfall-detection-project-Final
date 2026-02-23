@@ -20,6 +20,7 @@ const Navbar = () => {
           {/* 左侧 Logo 和标题 */}
           <div className="flex items-center space-x-4">
             <div className="text-xl font-bold">铁路落石检测系统</div>
+            <div className="text-sm bg-white text-blue-600 px-2 py-1 rounded">吉利学院</div>
             {isAuthenticated && (
               <div className="hidden md:flex space-x-6">
                 <Link to="/dashboard" className="hover:text-blue-200">仪表盘</Link>

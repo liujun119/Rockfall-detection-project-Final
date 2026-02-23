@@ -76,6 +76,24 @@ export const deleteDevice = createAsyncThunk(
   }
 );
 
+// 添加设备
+export const createDevice = createAsyncThunk(
+  'devices/create',
+  async (deviceData, { rejectWithValue, getState }) => {
+    try {
+      const { user } = getState();
+      const response = await axios.post(`${API_BASE_URL}/devices/register`, deviceData, {
+        headers: {
+          Authorization: `Bearer ${user.token}`
+        }
+      });
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data || { message: '添加设备失败' });
+    }
+  }
+);
+
 const devicesSlice = createSlice({
   name: 'devices',
   initialState: {
@@ -166,6 +184,21 @@ const devicesSlice = createSlice({
       .addCase(deleteDevice.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload?.message || '删除设备失败';
+      })
+      // 添加设备
+      .addCase(createDevice.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(createDevice.fulfilled, (state, action) => {
+        state.loading = false;
+        // 添加新设备到列表
+        state.devices.push(action.payload);
+        state.error = null;
+      })
+      .addCase(createDevice.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload?.message || '添加设备失败';
       });
   }
 });

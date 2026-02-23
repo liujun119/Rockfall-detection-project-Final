@@ -1,20 +1,20 @@
-# Railway Rockfall Detection System Design Document
+# 铁路落石检测系统设计文档
 
-## 1. Introduction
+## 1. 引言
 
-### 1.1 Document Purpose
-This design document outlines the technical architecture and implementation details for the Railway Rockfall Detection System. It serves as a blueprint for developers and stakeholders to understand the system components, interactions, and implementation approach.
+### 1.1 文档目的
+本文档概述了铁路落石检测系统的技术架构和实现细节。它作为开发人员和利益相关者理解系统组件、交互和实现方法的蓝图。
 
-### 1.2 System Overview
-The Railway Rockfall Detection System is designed to monitor railway tracks for potential rockfalls using lidar technology. The system consists of three main components:
-1. **Hardware Layer**: MCU device, lidar sensor, and camera
-2. **Server Layer**: Python-based backend with SQLite database
-3. **Web Client Layer**: React-based frontend for system management and monitoring
+### 1.2 系统概述
+铁路落石检测系统旨在使用激光雷达技术监控铁路轨道上的潜在落石。该系统由三个主要组件组成：
+1. **硬件层**：MCU设备、激光雷达传感器和摄像头
+2. **服务器层**：基于Python的后端，使用SQLite数据库
+3. **Web客户端层**：基于React的前端，用于系统管理和监控
 
-## 2. System Architecture
+## 2. 系统架构
 
-### 2.1 Overall Architecture
-The system follows a layered architecture design with clear separation of concerns between hardware, server, and client components.
+### 2.1 总体架构
+系统采用分层架构设计，硬件、服务器和客户端组件之间有明确的职责分离。
 
 ```
 +------------------+
@@ -35,395 +35,394 @@ The system follows a layered architecture design with clear separation of concer
 +------------------+
 ```
 
-### 2.2 Component Interactions
-1. **Hardware to Server**: Real-time data transmission of detection results and images
-2. **Server to Hardware**: Command transmission for device control
-3. **Server to Web Client**: Data synchronization and warning notifications
-4. **Web Client to Server**: User commands and configuration requests
+### 2.2 组件交互
+1. **硬件到服务器**：检测结果和图像的实时数据传输
+2. **服务器到硬件**：设备控制的命令传输
+3. **服务器到Web客户端**：数据同步和警告通知
+4. **Web客户端到服务器**：用户命令和配置请求
 
-## 3. Hardware Layer Design
+## 3. 硬件层设计
 
-### 3.1 MCU Device
+### 3.1 MCU设备
 
-#### 3.1.1 Hardware Specifications
-- **Microcontroller**: STM32N647
-- **Processing Power**: Cortex-M33 core, 180 MHz
-- **Memory**: 1MB flash, 384KB SRAM
-- **Connectivity**: WiFi/ Ethernet for server communication
-- **Power Supply**: Solar-powered with battery backup
-- **Peripherals**: UART, SPI, I2C, Ethernet MAC
-- **Operating Temperature**: -40°C to 125°C
+#### 3.1.1 硬件规格
+- **微控制器**：STM32N647
+- **处理能力**：Cortex-M33内核，180 MHz
+- **内存**：1MB闪存，384KB SRAM
+- **连接性**：WiFi/以太网用于服务器通信
+- **电源**：太阳能供电，带电池备份
+- **外设**：UART、SPI、I2C、以太网MAC
+- **工作温度**：-40°C至125°C
 
-#### 3.1.2 Software Architecture
-- **Firmware**: STM32CubeIDE with FreeRTOS integration
-- **RTOS**: FreeRTOS for task scheduling and resource management
-- **Data Processing Module**: Handles lidar data analysis for rockfall detection (FreeRTOS task)
-- **AI Module**: Performs image recognition for rockfall verification (FreeRTOS task)
-- **Communication Module**: Manages server connection and data transmission (FreeRTOS task)
-- **Camera Control Module**: Controls camera triggering and image capture (FreeRTOS task)
-- **Command Execution Module**: Processes and executes server commands (FreeRTOS task)
-- **Heartbeat Module**: Maintains regular connection with server (FreeRTOS task)
-- **Security Module**: Handles authentication and data encryption
+#### 3.1.2 软件架构
+- **固件**：STM32CubeIDE，集成FreeRTOS
+- **RTOS**：FreeRTOS用于任务调度和资源管理
+- **数据处理模块**：处理激光雷达数据分析以检测落石（FreeRTOS任务）
+- **AI模块**：执行图像识别以验证落石检测（FreeRTOS任务）
+- **通信模块**：管理服务器连接和数据传输（FreeRTOS任务）
+- **摄像头控制模块**：控制摄像头触发和图像捕获（FreeRTOS任务）
+- **命令执行模块**：处理和执行服务器命令（FreeRTOS任务）
+- **心跳模块**：与服务器保持定期连接（FreeRTOS任务）
+- **安全模块**：处理认证和数据加密
 
-#### 3.1.3 Core Functions
-1. **Lidar Data Processing**: Algorithm to detect changes in the railway track area
-2. **Camera Triggering**: Activate camera when rockfall is detected
-3. **AI Image Recognition**: Perform image recognition to verify rockfall detection
-4. **Image Upload**: Send captured images to server
-5. **Command Execution**: Execute remote commands from server
-6. **Heartbeat Transmission**: Send periodic status updates to server
+#### 3.1.3 核心功能
+1. **激光雷达数据处理**：检测铁路轨道区域变化的算法
+2. **摄像头触发**：当检测到落石时激活摄像头
+3. **AI图像识别**：执行图像识别以验证落石检测
+4. **图像上传**：将捕获的图像发送到服务器
+5. **命令执行**：执行来自服务器的远程命令
+6. **心跳传输**：向服务器发送定期状态更新
 
-#### 3.1.4 FreeRTOS Configuration
+#### 3.1.4 FreeRTOS配置
 
-##### 3.1.4.1 Task Priorities
-| Task | Priority | Stack Size | Description |
+##### 3.1.4.1 任务优先级
+| 任务 | 优先级 | 堆栈大小 | 描述 |
 |------|----------|------------|-------------|
-| **Data Processing Task** | High (4) | 2048 bytes | Handles real-time lidar data processing |
-| **AI Verification Task** | High (3) | 4096 bytes | Performs image recognition for rockfall verification |
-| **Communication Task** | Medium (2) | 3072 bytes | Manages server communication |
-| **Camera Control Task** | Medium (2) | 1024 bytes | Controls camera operations |
-| **Command Execution Task** | Medium (2) | 1024 bytes | Processes server commands |
-| **Heartbeat Task** | Low (1) | 512 bytes | Maintains server connection |
+| **数据处理任务** | 高 (4) | 2048字节 | 处理实时激光雷达数据 |
+| **AI验证任务** | 高 (3) | 4096字节 | 执行落石验证的图像识别 |
+| **通信任务** | 中 (2) | 3072字节 | 管理服务器通信 |
+| **摄像头控制任务** | 中 (2) | 1024字节 | 控制摄像头操作 |
+| **命令执行任务** | 中 (2) | 1024字节 | 处理服务器命令 |
+| **心跳任务** | 低 (1) | 512字节 | 维护服务器连接 |
 
-##### 3.1.4.2 Memory Management
-- **Heap Configuration**: FreeRTOS heap_4 for dynamic memory allocation
-- **Memory Protection**: MPU (Memory Protection Unit) enabled for task isolation
-- **Stack Overflow Protection**: Enabled for all tasks
+##### 3.1.4.2 内存管理
+- **堆配置**：FreeRTOS heap_4用于动态内存分配
+- **内存保护**：启用MPU（内存保护单元）用于任务隔离
+- **堆栈溢出保护**：为所有任务启用
 
-##### 3.1.4.3 Inter-Task Communication
-- **Queues**: For data transfer between tasks
-- **Semaphores**: For resource synchronization
-- **Event Groups**: For task coordination
+##### 3.1.4.3 任务间通信
+- **队列**：用于任务间的数据传输
+- **信号量**：用于资源同步
+- **事件组**：用于任务协调
 
-##### 3.1.4.4 System Tick
-- **Tick Rate**: 1000 Hz (1ms tick period)
-- **Scheduler**: Preemptive scheduler with time slicing
+##### 3.1.4.4 系统时钟
+- **时钟频率**：1000 Hz（1ms时钟周期）
+- **调度器**：带时间分片的抢占式调度器
 
-#### 3.1.5 Communication Interface
+#### 3.1.5 通信接口
 
-##### 3.1.5.1 Server Communication
-- **Protocol**: HTTP
-- **Authentication**: Bearer token (device-specific JWT)
-- **Data Format**: `application/x-www-form-urlencoded` (lightweight form data)
-- **Polling Interval**: Configurable, default 5 seconds for normal operation
-- **Fast Command Delivery**: Implement long-polling for critical commands (timeout 25 seconds)
+##### 3.1.5.1 服务器通信
+- **协议**：HTTP
+- **认证**：Bearer令牌（设备特定的JWT）
+- **数据格式**：`application/x-www-form-urlencoded`（轻量级表单数据）
+- **轮询间隔**：可配置，正常操作默认5秒
+- **快速命令传递**：为关键命令实现长轮询（超时25秒）
 
-##### 3.1.5.2 Data Transmission Endpoints
+##### 3.1.5.2 数据传输端点
 
-1. **Detection Results**
-   - **Endpoint**: `POST /api/detections`
-   - **Format**: `application/x-www-form-urlencoded`
-   - **Fields**: `device_id`, `event_time`, `severity`, `description`, `image_ids` (comma-separated)
-   - **Example**: `device_id=dev123&event_time=2026-02-22T12:00:00&severity=3&description=Rockfall+detected&image_ids=img1,img2`
-   - **Response Handling**: Store event_id from plain text response
+1. **检测结果**
+   - **端点**：`POST /api/detections`
+   - **格式**：`application/x-www-form-urlencoded`
+   - **字段**：`device_id`、`event_time`、`severity`、`description`、`image_ids`（逗号分隔）
+   - **示例**：`device_id=dev123&event_time=2026-02-22T12:00:00&severity=3&description=Rockfall+detected&image_ids=img1,img2`
+   - **响应处理**：从纯文本响应中存储event_id
 
-2. **Image Upload**
-   - **Endpoint**: `POST /api/images/upload`
-   - **Format**: `multipart/form-data`
-   - **Fields**: `image` (file), `device_id`, `timestamp`
-   - **Response Handling**: Store returned image_id from plain text response
+2. **图像上传**
+   - **端点**：`POST /api/images/upload`
+   - **格式**：`multipart/form-data`
+   - **字段**：`image`（文件）、`device_id`、`timestamp`
+   - **响应处理**：从纯文本响应中存储返回的image_id
 
-3. **Heartbeat**
-   - **Endpoint**: `POST /api/devices/{id}/heartbeat`
-   - **Format**: `application/x-www-form-urlencoded`
-   - **Fields**: `status`, `signal_strength`, `firmware_version`
-   - **Example**: `status=online&signal_strength=-75&firmware_version=1.0.0`
-   - **Response Handling**: Check for pending commands in simple text format
+3. **心跳**
+   - **端点**：`POST /api/devices/{id}/heartbeat`
+   - **格式**：`application/x-www-form-urlencoded`
+   - **字段**：`status`、`signal_strength`、`firmware_version`
+   - **示例**：`status=online&signal_strength=-75&firmware_version=1.0.0`
+   - **响应处理**：检查简单文本格式中的待处理命令
 
-##### 3.1.5.3 Command Reception
+##### 3.1.5.3 命令接收
 
-1. **Command Polling**
-   - **Endpoint**: `GET /api/devices/{id}/commands`
-   - **Headers**: `Authorization: Bearer {device_auth_token}`
-   - **Query Parameters**: `?mode=long` (for long-polling)
-   - **Response Format**: Simple text format, one command per line
-   - **Example Response**: 
+1. **命令轮询**
+   - **端点**：`GET /api/devices/{id}/commands`
+   - **头部**：`Authorization: Bearer {device_auth_token}`
+   - **查询参数**：`?mode=long`（用于长轮询）
+   - **响应格式**：简单文本格式，每行一个命令
+   - **示例响应**：
      ```
      camera_trigger|duration=5000|resolution=1920x1080
      lidar_config|scan_rate=10|range=50
      ```
-   - **Response Handling**: Parse commands using simple string splitting
-   - **Long-Polling Behavior**: Server holds the connection open until commands are available or timeout (25 seconds)
-   - **Fast Command Delivery**: When web client confirms alarm, server immediately sends command to MCU via long-polling connection
+   - **响应处理**：使用简单字符串分割解析命令
+   - **长轮询行为**：服务器保持连接打开，直到有命令可用或超时（25秒）
+   - **快速命令传递**：当Web客户端确认警报时，服务器通过长轮询连接立即向MCU发送命令
 
-2. **Command Execution**
-   - **Endpoint**: `POST /api/commands/{id}/execute`
-   - **Format**: `application/x-www-form-urlencoded`
-   - **Fields**: `status`, `execution_result`
-   - **Example**: `status=executed&execution_result=success`
+2. **命令执行**
+   - **端点**：`POST /api/commands/{id}/execute`
+   - **格式**：`application/x-www-form-urlencoded`
+   - **字段**：`status`、`execution_result`
+   - **示例**：`status=executed&execution_result=success`
 
-##### 3.1.5.4 Command Types
+##### 3.1.5.4 命令类型
 
-| Command Type | Description | Parameters |
+| 命令类型 | 描述 | 参数 |
 |-------------|-------------|-------------|
-| `lidar_config` | Configure lidar sensor parameters | `scan_rate` (Hz), `range` (m) |
-| `heartbeat_interval` | Set heartbeat interval | `interval` (seconds) |
-| `restart` | Restart the MCU device | N/A |
+| `lidar_config` | 配置激光雷达传感器参数 | `scan_rate` (Hz)、`range` (m) |
+| `heartbeat_interval` | 设置心跳间隔 | `interval` (秒) |
+| `restart` | 重启MCU设备 | N/A |
 
+##### 3.1.5.5 错误处理
+- **连接错误**：使用指数退避重试
+- **认证错误**：如果令牌过期，重新注册设备
+- **服务器错误**：在本地存储数据并稍后重试
+- **超时处理**：为不同操作配置适当的超时
 
-##### 3.1.5.5 Error Handling
-- **Connection Errors**: Retry with exponential backoff
-- **Authentication Errors**: Re-register device if token expired
-- **Server Errors**: Store data locally and retry later
-- **Timeout Handling**: Configure appropriate timeouts for different operations
+##### 3.1.5.6 数据存储
+- **本地缓冲区**：当服务器不可用时存储检测数据和图像
+- **缓冲区大小**：基于可用内存可配置
+- **缓冲区管理**：FIFO队列，当满时丢弃最旧数据
 
-##### 3.1.5.6 Data Storage
-- **Local Buffer**: Store detection data and images when server is unavailable
-- **Buffer Size**: Configurable based on available memory
-- **Buffer Management**: FIFO queue with oldest data discarded when full
+### 3.2 激光雷达传感器
 
-### 3.2 Lidar Sensor
+#### 3.2.1 规格
+- **型号**：乐动D800 STL27L
+- **类型**：飞行时间（ToF）激光雷达
+- **范围**：0.1m至80m
+- **精度**：±2cm
+- **视场角**：水平120°，垂直30°
+- **扫描速率**：10Hz
+- **功耗**：<5W
+- **输出**：点云数据
+- **接口**：UART/USB
 
-#### 3.2.1 Specifications
-- **Model**: 乐动D800 STL27L
-- **Type**: Time-of-Flight (ToF) lidar
-- **Range**: 0.1m to 80m
-- **Accuracy**: ±2cm
-- **Field of View**: 120° horizontal, 30° vertical
-- **Scan Rate**: 10Hz
-- **Power Consumption**: <5W
-- **Output**: Point cloud data
-- **Interface**: UART/USB
+#### 3.2.2 集成
+- **连接**：通过串行接口（UART）连接到MCU
+- **数据格式**：带XYZ坐标的点云数据
+- **校准**：工厂校准，具有定期重新校准能力
+- **安装**：带稳定安装支架的防风雨外壳
 
-#### 3.2.2 Integration
-- **Connection**: Serial interface (UART) to MCU
-- **Data Format**: Point cloud data with XYZ coordinates
-- **Calibration**: Factory-calibrated with periodic recalibration capability
-- **Mounting**: Weatherproof enclosure with stable mounting bracket
+### 3.3 摄像头
 
-### 3.3 Camera
+#### 3.3.1 规格
+- **分辨率**：最低5MP
+- **触发方式**：通过MCU的电子触发
+- **图像格式**：JPEG
+- **视场角**：水平90°
+- **低光性能**：支持夜间操作的IR功能
 
-#### 3.3.1 Specifications
-- **Resolution**: Minimum 5MP
-- **Trigger Method**: Electronic trigger via MCU
-- **Image Format**: JPEG
-- **Field of View**: 90° horizontal
-- **Low Light Performance**: IR-capable for night operation
+#### 3.3.2 集成
+- **连接**：USB或串行接口连接到MCU
+- **电源控制**：MCU控制的电源管理
+- **图像传输**：通过MCU直接上传到服务器
 
-#### 3.3.2 Integration
-- **Connection**: USB or serial interface to MCU
-- **Power Control**: MCU-controlled power management
-- **Image Transfer**: Direct upload to server via MCU
+## 4. 服务器层设计
 
-## 4. Server Layer Design
+### 4.1 技术栈
+- **语言**：Python 3.9+
+- **Web框架**：Flask或FastAPI
+- **数据库**：SQLite
+- **认证**：基于JWT
+- **文件存储**：本地文件系统用于图像
+- **API文档**：Swagger/OpenAPI
+  - **FastAPI**：内置Swagger UI
+  - **Flask**：使用Flasgger或Flask-RESTPlus进行Swagger集成
 
-### 4.1 Technical Stack
-- **Language**: Python 3.9+
-- **Web Framework**: Flask or FastAPI
-- **Database**: SQLite
-- **Authentication**: JWT-based
-- **File Storage**: Local filesystem for images
-- **API Documentation**: Swagger/OpenAPI
-  - **FastAPI**: Built-in Swagger UI
-  - **Flask**: Flasgger or Flask-RESTPlus for Swagger integration
+### 4.2 数据库架构
 
-### 4.2 Database Schema
-
-#### 4.2.1 Devices Table
-| Field Name | Data Type | Description |
+#### 4.2.1 设备表
+| 字段名 | 数据类型 | 描述 |
 |------------|-----------|-------------|
-| device_id | INTEGER | Primary key |
-| device_name | TEXT | Device name |
-| device_ip | TEXT | Device IP address |
-| railway_location | TEXT | Railway name (e.g., "成渝铁路") |
-| railway_direction | TEXT | Railway line direction ("上行线" or "下行线") |
-| distance_from_reference | REAL | Distance from reference point (meters) |
-| left_boundary_distance | REAL | Left track boundary distance (m) |
-| left_boundary_angle | REAL | Left track boundary angle (degrees) |
-| right_boundary_distance | REAL | Right track boundary distance (m) |
-| right_boundary_angle | REAL | Right track boundary angle (degrees) |
-| status | TEXT | Online/offline status |
-| last_heartbeat | TIMESTAMP | Last communication time |
-| registered_at | TIMESTAMP | Registration timestamp |
+| device_id | INTEGER | 主键 |
+| device_name | TEXT | 设备名称 |
+| device_ip | TEXT | 设备IP地址 |
+| railway_location | TEXT | 铁路名称（例如，"成渝铁路"） |
+| railway_direction | TEXT | 铁路线路方向（"上行线"或"下行线"） |
+| distance_from_reference | REAL | 距参考点的距离（米） |
+| left_boundary_distance | REAL | 左侧轨道边界距离（m） |
+| left_boundary_angle | REAL | 左侧轨道边界角度（度） |
+| right_boundary_distance | REAL | 右侧轨道边界距离（m） |
+| right_boundary_angle | REAL | 右侧轨道边界角度（度） |
+| status | TEXT | 在线/离线状态 |
+| last_heartbeat | TIMESTAMP | 最后通信时间 |
+| registered_at | TIMESTAMP | 注册时间戳 |
 
-#### 4.2.2 Detection Events Table
-| Field Name | Data Type | Description |
+#### 4.2.2 检测事件表
+| 字段名 | 数据类型 | 描述 |
 |------------|-----------|-------------|
-| event_id | INTEGER | Primary key |
-| device_id | INTEGER | Foreign key to Devices |
-| event_time | TIMESTAMP | Detection timestamp |
-| severity | INTEGER | 1-5 scale of severity |
-| status | TEXT | Event status (active/resolved) |
-| description | TEXT | Event description |
-| image_path | TEXT | Path to captured image |
+| event_id | INTEGER | 主键 |
+| device_id | INTEGER | 外键，关联到设备表 |
+| event_time | TIMESTAMP | 检测时间戳 |
+| severity | INTEGER | 1-5级严重程度 |
+| status | TEXT | 事件状态（活动/已解决） |
+| description | TEXT | 事件描述 |
+| image_path | TEXT | 捕获图像的路径 |
 
-#### 4.2.3 Users Table
-| Field Name | Data Type | Description |
+#### 4.2.3 用户表
+| 字段名 | 数据类型 | 描述 |
 |------------|-----------|-------------|
-| user_id | INTEGER | Primary key |
-| username | TEXT | User login name |
-| password_hash | TEXT | Hashed password |
-| email | TEXT | User email |
-| role | TEXT | User role (admin/operator) |
-| created_at | TIMESTAMP | Account creation time |
+| user_id | INTEGER | 主键 |
+| username | TEXT | 用户登录名 |
+| password_hash | TEXT | 哈希密码 |
+| email | TEXT | 用户邮箱 |
+| role | TEXT | 用户角色（admin/operator） |
+| created_at | TIMESTAMP | 账户创建时间 |
 
-#### 4.2.4 Commands Table
-| Field Name | Data Type | Description |
+#### 4.2.4 命令表
+| 字段名 | 数据类型 | 描述 |
 |------------|-----------|-------------|
-| command_id | INTEGER | Primary key |
-| device_id | INTEGER | Foreign key to Devices |
-| command_type | TEXT | Type of command |
-| command_data | TEXT | Command parameters |
-| status | TEXT | Command status (pending/sent/executed) |
-| created_at | TIMESTAMP | Command creation time |
-| executed_at | TIMESTAMP | Command execution time |
+| command_id | INTEGER | 主键 |
+| device_id | INTEGER | 外键，关联到设备表 |
+| command_type | TEXT | 命令类型 |
+| command_data | TEXT | 命令参数 |
+| status | TEXT | 命令状态（待处理/已发送/已执行） |
+| created_at | TIMESTAMP | 命令创建时间 |
+| executed_at | TIMESTAMP | 命令执行时间 |
 
-### 4.3 API Endpoints
+### 4.3 API端点
 
-#### 4.3.1 Device Management APIs
-- `POST /api/devices/register` - Register new MCU device
-  - **Request Format**: `application/x-www-form-urlencoded` (for MCU) or `application/json` (for web)
-  - **Form Fields**: `device_id`, `device_name`, `railway_location`, `railway_direction`, `distance_from_reference`, `left_boundary_distance`, `left_boundary_angle`, `right_boundary_distance`, `right_boundary_angle`, `hardware_version`, `firmware_version`
-  - **JSON Body**: `{"device_id": "string", "device_name": "string", "railway_location": "成渝铁路", "railway_direction": "下行线", "distance_from_reference": 1234.5, "left_boundary_distance": 5.0, "left_boundary_angle": 15.0, "right_boundary_distance": 5.0, "right_boundary_angle": -15.0, "hardware_version": "string", "firmware_version": "string"}`
-  - **Response**: `{"success": true, "device_id": "string", "auth_token": "string", "location": "位于成渝铁路，下行线，1234.5米处"}` (JSON) or `device_id|auth_token|location` (text for MCU)
-- `GET /api/devices` - Get all devices with status
-  - **Headers**: `Authorization: Bearer {user_token}`
-  - **Response**: `[{"device_id": "string", "device_name": "string", "location": "位于成渝铁路，下行线，1234.5米处", "railway_location": "成渝铁路", "status": "online/offline", "last_heartbeat": "timestamp"}]`
-- `GET /api/devices/{id}` - Get specific device details
-  - **Headers**: `Authorization: Bearer {user_token}`
-  - **Response**: `{"device_id": "string", "device_name": "string", "location": "位于成渝铁路，下行线，1234.5米处", "railway_location": "成渝铁路", "railway_direction": "下行线", "distance_from_reference": 1234.5, "left_boundary_distance": 5.0, "left_boundary_angle": 15.0, "right_boundary_distance": 5.0, "right_boundary_angle": -15.0, "status": "online/offline", "last_heartbeat": "timestamp", "hardware_version": "string", "firmware_version": "string"}`
-- `PUT /api/devices/{id}` - Update device information
-  - **Headers**: `Authorization: Bearer {user_token}`
-  - **Request Body**: `{"device_name": "string", "railway_location": "成渝铁路", "railway_direction": "下行线", "distance_from_reference": 1234.5, "left_boundary_distance": 5.0, "left_boundary_angle": 15.0, "right_boundary_distance": 5.0, "right_boundary_angle": -15.0}`
-  - **Response**: `{"success": true, "device": {"location": "位于成渝铁路，下行线，1234.5米处", ...}}`
-- `DELETE /api/devices/{id}` - Remove device
-  - **Headers**: `Authorization: Bearer {user_token}`
-  - **Response**: `{"success": true}`
-- `POST /api/devices/{id}/heartbeat` - Update device heartbeat
-  - **Headers**: `Authorization: Bearer {device_auth_token}`
-  - **Request Format**: `application/x-www-form-urlencoded` (for MCU) or `application/json` (for web)
-  - **Form Fields**: `status`, `signal_strength`, `firmware_version`
-  - **JSON Body**: `{"status": "online", "signal_strength": -75, "firmware_version": "1.0.0"}`
-  - **Response**: `{"success": true, "commands_pending": 2}` (JSON) or `commands_pending` (text for MCU)
+#### 4.3.1 设备管理API
+- `POST /api/devices/register` - 注册新MCU设备
+  - **请求格式**：`application/x-www-form-urlencoded`（用于MCU）或`application/json`（用于Web）
+  - **表单字段**：`device_id`、`device_name`、`railway_location`、`railway_direction`、`distance_from_reference`、`left_boundary_distance`、`left_boundary_angle`、`right_boundary_distance`、`right_boundary_angle`、`hardware_version`、`firmware_version`
+  - **JSON主体**：`{"device_id": "string", "device_name": "string", "railway_location": "成渝铁路", "railway_direction": "下行线", "distance_from_reference": 1234.5, "left_boundary_distance": 5.0, "left_boundary_angle": 15.0, "right_boundary_distance": 5.0, "right_boundary_angle": -15.0, "hardware_version": "string", "firmware_version": "string"}`
+  - **响应**：`{"success": true, "device_id": "string", "auth_token": "string", "location": "位于成渝铁路，下行线，1234.5米处"}`（JSON）或`device_id|auth_token|location`（用于MCU的文本）
+- `GET /api/devices` - 获取所有设备及其状态
+  - **头部**：`Authorization: Bearer {user_token}`
+  - **响应**：`[{"device_id": "string", "device_name": "string", "location": "位于成渝铁路，下行线，1234.5米处", "railway_location": "成渝铁路", "status": "online/offline", "last_heartbeat": "timestamp"}]`
+- `GET /api/devices/{id}` - 获取特定设备详细信息
+  - **头部**：`Authorization: Bearer {user_token}`
+  - **响应**：`{"device_id": "string", "device_name": "string", "location": "位于成渝铁路，下行线，1234.5米处", "railway_location": "成渝铁路", "railway_direction": "下行线", "distance_from_reference": 1234.5, "left_boundary_distance": 5.0, "left_boundary_angle": 15.0, "right_boundary_distance": 5.0, "right_boundary_angle": -15.0, "status": "online/offline", "last_heartbeat": "timestamp", "hardware_version": "string", "firmware_version": "string"}`
+- `PUT /api/devices/{id}` - 更新设备信息
+  - **头部**：`Authorization: Bearer {user_token}`
+  - **请求主体**：`{"device_name": "string", "railway_location": "成渝铁路", "railway_direction": "下行线", "distance_from_reference": 1234.5, "left_boundary_distance": 5.0, "left_boundary_angle": 15.0, "right_boundary_distance": 5.0, "right_boundary_angle": -15.0}`
+  - **响应**：`{"success": true, "device": {"location": "位于成渝铁路，下行线，1234.5米处", ...}}`
+- `DELETE /api/devices/{id}` - 移除设备
+  - **头部**：`Authorization: Bearer {user_token}`
+  - **响应**：`{"success": true}`
+- `POST /api/devices/{id}/heartbeat` - 更新设备心跳
+  - **头部**：`Authorization: Bearer {device_auth_token}`
+  - **请求格式**：`application/x-www-form-urlencoded`（用于MCU）或`application/json`（用于Web）
+  - **表单字段**：`status`、`signal_strength`、`firmware_version`
+  - **JSON主体**：`{"status": "online", "signal_strength": -75, "firmware_version": "1.0.0"}`
+  - **响应**：`{"success": true, "commands_pending": 2}`（JSON）或`commands_pending`（用于MCU的文本）
 
-#### 4.3.2 Detection Data APIs
-- `POST /api/detections` - Receive detection results from device
-  - **Headers**: `Authorization: Bearer {device_auth_token}`
-  - **Request Format**: `application/x-www-form-urlencoded` (for MCU) or `application/json` (for web)
-  - **Form Fields**: `device_id`, `event_time`, `severity`, `description`, `image_ids` (comma-separated)
-  - **JSON Body**: `{"device_id": "string", "event_time": "timestamp", "severity": 3, "description": "Rockfall detected", "image_ids": ["string"]}`
-  - **Response**: `{"success": true, "event_id": "string"}` (JSON) or `event_id` (text for MCU)
-- `GET /api/detections` - Get all detection events
-  - **Headers**: `Authorization: Bearer {user_token}`
-  - **Query Params**: `?limit=10&offset=0&status=active`
-  - **Response**: `[{"event_id": "string", "device_id": "string", "event_time": "timestamp", "severity": 3, "status": "active", "description": "Rockfall detected", "image_path": "string"}]`
-- `GET /api/detections/{id}` - Get specific detection details
-  - **Headers**: `Authorization: Bearer {user_token}`
-  - **Response**: `{"event_id": "string", "device_id": "string", "event_time": "timestamp", "severity": 3, "status": "active", "description": "Rockfall detected", "image_path": "string", "device_name": "string", "location": "string"}`
-- `GET /api/detections/device/{device_id}` - Get detections by device
-  - **Headers**: `Authorization: Bearer {user_token}`
-  - **Query Params**: `?start_time=timestamp&end_time=timestamp`
-  - **Response**: `[{"event_id": "string", "event_time": "timestamp", "severity": 3, "status": "active", "description": "Rockfall detected"}]`
-- `GET /api/detections/filter` - Filter detections by time range, severity, etc.
-  - **Headers**: `Authorization: Bearer {user_token}`
-  - **Query Params**: `?start_time=timestamp&end_time=timestamp&severity_min=2&status=active`
-  - **Response**: `[{"event_id": "string", "device_id": "string", "event_time": "timestamp", "severity": 3, "status": "active", "description": "Rockfall detected"}]`
+#### 4.3.2 检测数据API
+- `POST /api/detections` - 接收来自设备的检测结果
+  - **头部**：`Authorization: Bearer {device_auth_token}`
+  - **请求格式**：`application/x-www-form-urlencoded`（用于MCU）或`application/json`（用于Web）
+  - **表单字段**：`device_id`、`event_time`、`severity`、`description`、`image_ids`（逗号分隔）
+  - **JSON主体**：`{"device_id": "string", "event_time": "timestamp", "severity": 3, "description": "Rockfall detected", "image_ids": ["string"]}`
+  - **响应**：`{"success": true, "event_id": "string"}`（JSON）或`event_id`（用于MCU的文本）
+- `GET /api/detections` - 获取所有检测事件
+  - **头部**：`Authorization: Bearer {user_token}`
+  - **查询参数**：`?limit=10&offset=0&status=active`
+  - **响应**：`[{"event_id": "string", "device_id": "string", "event_time": "timestamp", "severity": 3, "status": "active", "description": "Rockfall detected", "image_path": "string"}]`
+- `GET /api/detections/{id}` - 获取特定检测详细信息
+  - **头部**：`Authorization: Bearer {user_token}`
+  - **响应**：`{"event_id": "string", "device_id": "string", "event_time": "timestamp", "severity": 3, "status": "active", "description": "Rockfall detected", "image_path": "string", "device_name": "string", "location": "string"}`
+- `GET /api/detections/device/{device_id}` - 获取设备的检测事件
+  - **头部**：`Authorization: Bearer {user_token}`
+  - **查询参数**：`?start_time=timestamp&end_time=timestamp`
+  - **响应**：`[{"event_id": "string", "event_time": "timestamp", "severity": 3, "status": "active", "description": "Rockfall detected"}]`
+- `GET /api/detections/filter` - 按时间范围、严重程度等过滤检测事件
+  - **头部**：`Authorization: Bearer {user_token}`
+  - **查询参数**：`?start_time=timestamp&end_time=timestamp&severity_min=2&status=active`
+  - **响应**：`[{"event_id": "string", "device_id": "string", "event_time": "timestamp", "severity": 3, "status": "active", "description": "Rockfall detected"}]`
 
-#### 4.3.3 Image Management APIs
-- `POST /api/images/upload` - Receive image upload from device
-  - **Headers**: `Authorization: Bearer {device_auth_token}, Content-Type: multipart/form-data`
-  - **Form Data**: `image: file, device_id: string, timestamp: string`
-  - **Response**: `{"success": true, "image_id": "string", "image_path": "string"}` (JSON) or `image_id|image_path` (text for MCU)
-- `GET /api/images/{id}` - Get image by ID
-  - **Headers**: `Authorization: Bearer {user_token}`
-  - **Response**: Image file (JPEG)
-- `GET /api/images/detection/{detection_id}` - Get images by detection event
-  - **Headers**: `Authorization: Bearer {user_token}`
-  - **Response**: `[{"image_id": "string", "image_path": "string", "timestamp": "string"}]`
+#### 4.3.3 图像管理API
+- `POST /api/images/upload` - 接收来自设备的图像上传
+  - **头部**：`Authorization: Bearer {device_auth_token}, Content-Type: multipart/form-data`
+  - **表单数据**：`image: file, device_id: string, timestamp: string`
+  - **响应**：`{"success": true, "image_id": "string", "image_path": "string"}`（JSON）或`image_id|image_path`（用于MCU的文本）
+- `GET /api/images/{id}` - 通过ID获取图像
+  - **头部**：`Authorization: Bearer {user_token}`
+  - **响应**：图像文件（JPEG）
+- `GET /api/images/detection/{detection_id}` - 获取检测事件的图像
+  - **头部**：`Authorization: Bearer {user_token}`
+  - **响应**：`[{"image_id": "string", "image_path": "string", "timestamp": "string"}]`
 
-#### 4.3.4 Command APIs
-- `POST /api/commands` - Send command to device
-  - **Headers**: `Authorization: Bearer {user_token}`
-  - **Request Body**: `{"device_id": "string", "command_type": "camera_trigger", "command_data": {"duration": 5000}}`
-  - **Response**: `{"success": true, "command_id": "string"}`
-- `GET /api/commands/{id}` - Get command status
-  - **Headers**: `Authorization: Bearer {user_token}`
-  - **Response**: `{"command_id": "string", "device_id": "string", "command_type": "camera_trigger", "status": "executed", "created_at": "timestamp", "executed_at": "timestamp"}`
-- `GET /api/commands/device/{device_id}` - Get commands for device
-  - **Headers**: `Authorization: Bearer {user_token}`
-  - **Query Params**: `?status=pending`
-  - **Response**: `[{"command_id": "string", "command_type": "camera_trigger", "status": "pending", "created_at": "timestamp"}]`
-- `POST /api/commands/{id}/execute` - Mark command as executed
-  - **Headers**: `Authorization: Bearer {device_auth_token}`
-  - **Request Format**: `application/x-www-form-urlencoded` (for MCU) or `application/json` (for web)
-  - **Form Fields**: `status`, `execution_result`
-  - **JSON Body**: `{"status": "executed", "execution_result": "success"}`
-  - **Response**: `{"success": true}` (JSON) or `OK` (text for MCU)
+#### 4.3.4 命令API
+- `POST /api/commands` - 向设备发送命令
+  - **头部**：`Authorization: Bearer {user_token}`
+  - **请求主体**：`{"device_id": "string", "command_type": "camera_trigger", "command_data": {"duration": 5000}}`
+  - **响应**：`{"success": true, "command_id": "string"}`
+- `GET /api/commands/{id}` - 获取命令状态
+  - **头部**：`Authorization: Bearer {user_token}`
+  - **响应**：`{"command_id": "string", "device_id": "string", "command_type": "camera_trigger", "status": "executed", "created_at": "timestamp", "executed_at": "timestamp"}`
+- `GET /api/commands/device/{device_id}` - 获取设备的命令
+  - **头部**：`Authorization: Bearer {user_token}`
+  - **查询参数**：`?status=pending`
+  - **响应**：`[{"command_id": "string", "command_type": "camera_trigger", "status": "pending", "created_at": "timestamp"}]`
+- `POST /api/commands/{id}/execute` - 将命令标记为已执行
+  - **头部**：`Authorization: Bearer {device_auth_token}`
+  - **请求格式**：`application/x-www-form-urlencoded`（用于MCU）或`application/json`（用于Web）
+  - **表单字段**：`status`、`execution_result`
+  - **JSON主体**：`{"status": "executed", "execution_result": "success"}`
+  - **响应**：`{"success": true}`（JSON）或`OK`（用于MCU的文本）
 
-#### 4.3.5 User Management APIs
-- `POST /api/auth/login` - User login
-  - **Request Body**: `{"username": "string", "password": "string"}`
-  - **Response**: `{"success": true, "user_id": "string", "username": "string", "token": "string", "role": "admin/operator"}`
-- `POST /api/auth/register` - User registration
-  - **Request Body**: `{"username": "string", "password": "string", "email": "string", "role": "operator"}`
-  - **Response**: `{"success": true, "user_id": "string"}`
-- `POST /api/auth/logout` - User logout
-  - **Headers**: `Authorization: Bearer {user_token}`
-  - **Response**: `{"success": true}`
-- `GET /api/users` - Get all users (admin only)
-  - **Headers**: `Authorization: Bearer {user_token}`
-  - **Response**: `[{"user_id": "string", "username": "string", "email": "string", "role": "admin/operator", "created_at": "timestamp"}]`
-- `GET /api/users/{id}` - Get user profile
-  - **Headers**: `Authorization: Bearer {user_token}`
-  - **Response**: `{"user_id": "string", "username": "string", "email": "string", "role": "admin/operator", "created_at": "timestamp"}`
-- `PUT /api/users/{id}` - Update user profile
-  - **Headers**: `Authorization: Bearer {user_token}`
-  - **Request Body**: `{"email": "string"}`
-  - **Response**: `{"success": true, "user": {...}}`
-- `PUT /api/users/{id}/password` - Change password
-  - **Headers**: `Authorization: Bearer {user_token}`
-  - **Request Body**: `{"old_password": "string", "new_password": "string"}`
-  - **Response**: `{"success": true}`
+#### 4.3.5 用户管理API
+- `POST /api/auth/login` - 用户登录
+  - **请求主体**：`{"username": "string", "password": "string"}`
+  - **响应**：`{"success": true, "user_id": "string", "username": "string", "token": "string", "role": "admin/operator"}`
+- `POST /api/auth/register` - 用户注册
+  - **请求主体**：`{"username": "string", "password": "string", "email": "string", "role": "operator"}`
+  - **响应**：`{"success": true, "user_id": "string"}`
+- `POST /api/auth/logout` - 用户注销
+  - **头部**：`Authorization: Bearer {user_token}`
+  - **响应**：`{"success": true}`
+- `GET /api/users` - 获取所有用户（仅限管理员）
+  - **头部**：`Authorization: Bearer {user_token}`
+  - **响应**：`[{"user_id": "string", "username": "string", "email": "string", "role": "admin/operator", "created_at": "timestamp"}]`
+- `GET /api/users/{id}` - 获取用户资料
+  - **头部**：`Authorization: Bearer {user_token}`
+  - **响应**：`{"user_id": "string", "username": "string", "email": "string", "role": "admin/operator", "created_at": "timestamp"}`
+- `PUT /api/users/{id}` - 更新用户资料
+  - **头部**：`Authorization: Bearer {user_token}`
+  - **请求主体**：`{"email": "string"}`
+  - **响应**：`{"success": true, "user": {...}}`
+- `PUT /api/users/{id}/password` - 更改密码
+  - **头部**：`Authorization: Bearer {user_token}`
+  - **请求主体**：`{"old_password": "string", "new_password": "string"}`
+  - **响应**：`{"success": true}`
 
-### 4.4 API Documentation
+### 4.4 API文档
 
-#### 4.4.1 Swagger Integration
-- **FastAPI Implementation**: Utilizes built-in Swagger UI at `/docs` endpoint
-- **Flask Implementation**: Uses Flasgger library for Swagger UI at `/apidocs` endpoint
-- **OpenAPI Specification**: Automatically generated from API route definitions
-- **Interactive Testing**: Allows users to test API endpoints directly from the Swagger UI
+#### 4.4.1 Swagger集成
+- **FastAPI实现**：在`/docs`端点使用内置Swagger UI
+- **Flask实现**：使用Flasgger库在`/apidocs`端点实现Swagger UI
+- **OpenAPI规范**：从API路由定义自动生成
+- **交互式测试**：允许用户直接从Swagger UI测试API端点
 
-#### 4.4.2 Swagger UI Features
-- **Endpoint Documentation**: Comprehensive documentation for all API endpoints
-- **Request/Response Examples**: Sample requests and responses for each endpoint
-- **Authentication Support**: JWT token input for protected endpoints
-- **Parameter Validation**: Automatic validation of request parameters
-- **Response Codes**: Documentation of all possible HTTP response codes
+#### 4.4.2 Swagger UI功能
+- **端点文档**：所有API端点的综合文档
+- **请求/响应示例**：每个端点的示例请求和响应
+- **认证支持**：受保护端点的JWT令牌输入
+- **参数验证**：请求参数的自动验证
+- **响应代码**：所有可能的HTTP响应代码的文档
 
-#### 4.4.3 Access Control
-- **Public Access**: Swagger UI is accessible without authentication
-- **API Testing**: Requires valid JWT token for testing protected endpoints
-- **Production Mode**: Swagger UI can be disabled in production for security
+#### 4.4.3 访问控制
+- **公共访问**：Swagger UI无需认证即可访问
+- **API测试**：测试受保护端点需要有效的JWT令牌
+- **生产模式**：为了安全，生产环境中可以禁用Swagger UI
 
-### 4.5 Server Logic
+### 4.5 服务器逻辑
 
-#### 4.5.1 Real-time Data Processing
-- **Detection Handler**: Process incoming detection events and store in database
-- **Image Handler**: Receive and store images, associate with detection events
-- **Heartbeat Handler**: Update device status based on heartbeat signals
+#### 4.5.1 实时数据处理
+- **检测处理器**：处理传入的检测事件并存储到数据库
+- **图像处理器**：接收和存储图像，与检测事件关联
+- **心跳处理器**：基于心跳信号更新设备状态
 
-#### 4.5.2 Command Processing
-- **Command Queue**: Manage pending commands for devices
-- **Command Delivery**: Ensure reliable command transmission to devices
-- **Execution Verification**: Confirm command execution status
+#### 4.5.2 命令处理
+- **命令队列**：管理设备的待处理命令
+- **命令传递**：确保命令可靠传输到设备
+- **执行验证**：确认命令执行状态
 
-#### 4.5.3 Notification System
-- **WebSocket Server**: Provide real-time notifications to web clients
-- **Alert Generator**: Create alerts based on detection severity
-- **Notification Filter**: Deliver relevant notifications to appropriate users
+#### 4.5.3 通知系统
+- **WebSocket服务器**：向Web客户端提供实时通知
+- **警报生成器**：基于检测严重程度创建警报
+- **通知过滤器**：向适当的用户传递相关通知
 
-#### 4.5.4 WebSocket Interface
+#### 4.5.4 WebSocket接口
 
-##### 4.5.4.1 Connection Establishment
-- **Endpoint**: `ws://{server_address}/ws/notifications`
-- **Headers**: `Authorization: Bearer {user_token}`
-- **Connection Lifecycle**: Persistent connection maintained during user session
+##### 4.5.4.1 连接建立
+- **端点**：`ws://{server_address}/ws/notifications`
+- **头部**：`Authorization: Bearer {user_token}`
+- **连接生命周期**：在用户会话期间保持持久连接
 
-##### 4.5.4.2 Message Formats
+##### 4.5.4.2 消息格式
 
-**Server to Client Messages:**
+**服务器到客户端消息：**
 
-1. **Detection Alert**
+1. **检测警报**
    ```json
    {
      "type": "detection_alert",
@@ -440,7 +439,7 @@ The system follows a layered architecture design with clear separation of concer
    }
    ```
 
-2. **Device Status Update**
+2. **设备状态更新**
    ```json
    {
      "type": "device_status",
@@ -453,7 +452,7 @@ The system follows a layered architecture design with clear separation of concer
    }
    ```
 
-3. **Command Execution Status**
+3. **命令执行状态**
    ```json
    {
      "type": "command_status",
@@ -467,7 +466,7 @@ The system follows a layered architecture design with clear separation of concer
    }
    ```
 
-4. **System Notification**
+4. **系统通知**
    ```json
    {
      "type": "system_notification",
@@ -479,281 +478,281 @@ The system follows a layered architecture design with clear separation of concer
    }
    ```
 
-##### 4.5.4.3 Reconnection Strategy
-- **Automatic Reconnection**: Web client should attempt to reconnect on connection loss
-- **Backoff Strategy**: Exponential backoff for reconnection attempts
-- **Message Queue**: Server maintains pending notifications during brief disconnections
+##### 4.5.4.3 重连策略
+- **自动重连**：Web客户端在连接丢失时应尝试重连
+- **退避策略**：重连尝试的指数退避
+- **消息队列**：服务器在短暂断开连接期间维护待处理通知
 
-#### 4.5.5 Command Delivery Interface
+#### 4.5.5 命令传递接口
 
-##### 4.5.5.1 Command Polling
-- **Endpoint**: `GET /api/devices/{id}/commands`
-- **Headers**: `Authorization: Bearer {device_auth_token}`
-- **Query Parameters**: `?mode=long` (for long-polling)
-- **Response**: 
-  - Normal mode: Simple text format with commands
-  - Long mode: Server holds connection until commands available or timeout
-- **Timeout**: 25 seconds for long-polling
-- **Fast Path**: Critical commands (e.g., alarm confirmation) are prioritized for immediate delivery
+##### 4.5.5.1 命令轮询
+- **端点**：`GET /api/devices/{id}/commands`
+- **头部**：`Authorization: Bearer {device_auth_token}`
+- **查询参数**：`?mode=long`（用于长轮询）
+- **响应**：
+  - 正常模式：带命令的简单文本格式
+  - 长模式：服务器保持连接直到有命令可用或超时
+- **超时**：长轮询25秒
+- **快速路径**：关键命令（如警报确认）优先立即传递
 
-##### 4.5.5.2 Command Execution Confirmation
-- **Endpoint**: `POST /api/commands/{id}/execute`
-- **Headers**: `Authorization: Bearer {device_auth_token}`
-- **Request Body**: `{"status": "executed", "execution_result": "success"}`
-- **Response**: `{"success": true}`
+##### 4.5.5.2 命令执行确认
+- **端点**：`POST /api/commands/{id}/execute`
+- **头部**：`Authorization: Bearer {device_auth_token}`
+- **请求主体**：`{"status": "executed", "execution_result": "success"}`
+- **响应**：`{"success": true}`
 
-##### 4.5.5.3 Fast Command Delivery
-- **Implementation**: Long-polling with server-side event notification
-- **Response Time**: <2 seconds for critical commands
-- **Prioritization**: Alarm confirmation commands get highest priority
-- **Scalability**: Handle up to 100 concurrent long-polling connections
+##### 4.5.5.3 快速命令传递
+- **实现**：带服务器端事件通知的长轮询
+- **响应时间**：关键命令<2秒
+- **优先级**：警报确认命令获得最高优先级
+- **可扩展性**：处理最多100个并发长轮询连接
 
-## 5. Web Client Layer Design
+## 5. Web客户端层设计
 
-### 5.1 Technical Stack
-- **Framework**: React 18+
-- **State Management**: Redux Toolkit
-- **Routing**: React Router
-- **UI Components**: Material-UI or Ant Design (with Chinese language support)
-- **HTTP Client**: Axios
-- **WebSocket Client**: Socket.io-client
-- **Authentication**: JWT-based with token refresh
-- **Error Handling**: Comprehensive error boundaries and error messages
-- **Language**: Chinese (Simplified)
-  - **UI Text**: All interface elements in Chinese
-  - **Error Messages**: Chinese language error messages
-  - **Documentation**: Chinese language tooltips and help text
+### 5.1 技术栈
+- **框架**：React 18+
+- **状态管理**：Redux Toolkit
+- **路由**：React Router
+- **UI组件**：Material-UI或Ant Design（支持中文）
+- **HTTP客户端**：Axios
+- **WebSocket客户端**：Socket.io-client
+- **认证**：基于JWT，带令牌刷新
+- **错误处理**：全面的错误边界和错误消息
+- **语言**：中文（简体）
+  - **UI文本**：所有界面元素为中文
+  - **错误消息**：中文错误消息
+  - **文档**：中文工具提示和帮助文本
 
-### 5.1.1 WebSocket Client Implementation
-- **Connection Management**: Persistent WebSocket connection with automatic reconnection
-- **Message Handling**: Dedicated handlers for different message types
-- **State Synchronization**: Update Redux store based on WebSocket messages
-- **Reconnection Strategy**: Exponential backoff with max retries
-- **Token Authentication**: Pass JWT token during WebSocket handshake
+### 5.1.1 WebSocket客户端实现
+- **连接管理**：带有自动重连的持久WebSocket连接
+- **消息处理**：不同消息类型的专用处理器
+- **状态同步**：基于WebSocket消息更新Redux存储
+- **重连策略**：带最大重试次数的指数退避
+- **令牌认证**：WebSocket握手期间传递JWT令牌
 
-### 5.1.2 HTTP Client Configuration
-- **Base URL**: Configurable API endpoint
-- **Request Interceptors**: Add authentication tokens to requests
-- **Response Interceptors**: Handle common error responses
-- **Timeout Settings**: Configurable timeouts for different request types
-- **Error Handling**: Unified error handling for API requests
+### 5.1.2 HTTP客户端配置
+- **基础URL**：可配置的API端点
+- **请求拦截器**：向请求添加认证令牌
+- **响应拦截器**：处理常见错误响应
+- **超时设置**：不同请求类型的可配置超时
+- **错误处理**：API请求的统一错误处理
 
-### 5.2 User Interface
+### 5.2 用户界面
 
-#### 5.2.1 Global UI Elements
-- **Logo**: 吉利学院 logo displayed prominently in the header of all pages
-  - **Location**: Top left corner of the header
-  - **Source**: Official logo from `https://www.guc.edu.cn/`
-  - **Size**: Responsive, approximately 80px height
-- **Project Name**: "铁路落石检测系统" displayed prominently in the header
-  - **Location**: Center of the header, next to the logo
-  - **Font Size**: 20px for desktop, responsive for mobile
-  - **Font Weight**: Bold
-- **Header**: Consistent header across all pages containing logo and project name
-- **Footer**: Contains copyright information for "吉利学院"
+#### 5.2.1 全局UI元素
+- **Logo**：吉利学院logo在所有页面的头部突出显示
+  - **位置**：头部左上角
+  - **来源**：来自`https://www.guc.edu.cn/`的官方logo
+  - **大小**：响应式，约80px高度
+- **项目名称**："铁路落石检测系统"在头部突出显示
+  - **位置**：头部中央，logo旁边
+  - **字体大小**：桌面端20px，移动端响应式
+  - **字体粗细**：粗体
+- **头部**：包含logo和项目名称的所有页面一致头部
+- **页脚**：包含"吉利学院"的版权信息
 
-#### 5.2.2 Login Page
-- **Components**: 吉利学院 logo, project name "铁路落石检测系统", username input, password input, login button, registration link
-- **Layout**: Vertical centering with logo and project name at the top
-- **Features**: Form validation, error handling, loading state
+#### 5.2.2 登录页面
+- **组件**：吉利学院logo、项目名称"铁路落石检测系统"、用户名输入、密码输入、登录按钮、注册链接
+- **布局**：垂直居中，顶部有logo和项目名称
+- **功能**：表单验证、错误处理、加载状态
 
-#### 5.2.3 Dashboard Page
-- **Components**: Header with logo and project name, device status cards, system overview metrics, warning notifications
-- **Features**: Real-time updates, device filtering, quick action buttons
+#### 5.2.3 仪表板页面
+- **组件**：带logo和项目名称的头部、设备状态卡片、系统概览指标、警告通知
+- **功能**：实时更新、设备过滤、快速操作按钮
 
-#### 5.2.4 Detection History Page
-- **Components**: Header with logo and project name, event list table, image gallery, filter controls
-- **Features**: Pagination, sorting, event details modal
+#### 5.2.4 检测历史页面
+- **组件**：带logo和项目名称的头部、事件列表表格、图像库、过滤控件
+- **功能**：分页、排序、事件详情模态框
 
-#### 5.2.5 Warning Notification Page
-- **Components**: Header with logo and project name, active alerts list, historical alerts timeline, alert severity indicators
-- **Features**: Alert acknowledgment, alert filtering
+#### 5.2.5 警告通知页面
+- **组件**：带logo和项目名称的头部、活动警报列表、历史警报时间线、警报严重程度指示器
+- **功能**：警报确认、警报过滤
 
-#### 5.2.6 Device Configuration Page
-- **Components**: 
-  - Header with logo and project name
-  - Device list
-  - Configuration form with the following fields:
-    - **Railway Location**: Dropdown selection with "成渝铁路" as default
-    - **Railway Direction**: Dropdown selection with options "上行线" and "下行线"
-    - **Distance from Reference**: Numeric input for distance in meters
-    - **Device Name**: Text input for device identifier
-    - **Device Parameters**:
-      - **左侧近轨边界** (Left Track Boundary):
-        - **距离(m)** (Distance): Numeric input
-        - **偏角(度)** (Angle): Numeric input
-      - **右侧近轨边界** (Right Track Boundary):
-        - **距离(m)** (Distance): Numeric input
-        - **偏角(度)** (Angle): Numeric input
-  - Command sender
-- **Features**: 
-  - Real-time configuration updates
-  - Command history
-  - Form validation for all configuration fields
-  - Default values for railway location ("成渝铁路")
-  - Automatic location string generation based on railway location, direction, and distance
-  - Location format: "位于成渝铁路，下行线，xxxx米处"
+#### 5.2.6 设备配置页面
+- **组件**：
+  - 带logo和项目名称的头部
+  - 设备列表
+  - 配置表单，包含以下字段：
+    - **Railway Location**：下拉选择，默认"成渝铁路"
+    - **Railway Direction**：下拉选择，选项为"上行线"和"下行线"
+    - **Distance from Reference**：距离（米）的数字输入
+    - **Device Name**：设备标识符的文本输入
+    - **Device Parameters**：
+      - **左侧近轨边界** (Left Track Boundary)：
+        - **距离(m)** (Distance)：数字输入
+        - **偏角(度)** (Angle)：数字输入
+      - **右侧近轨边界** (Right Track Boundary)：
+        - **距离(m)** (Distance)：数字输入
+        - **偏角(度)** (Angle)：数字输入
+  - 命令发送器
+- **功能**：
+  - 实时配置更新
+  - 命令历史
+  - 所有配置字段的表单验证
+  - 铁路位置的默认值（"成渝铁路"）
+  - 基于铁路位置、方向和距离的自动位置字符串生成
+  - 位置格式："位于成渝铁路，下行线，xxxx米处"
 
-### 5.3 User Flows
+### 5.3 用户流程
 
-#### 5.3.1 Normal Operation Flow
-1. User logs in to web client
-2. User views dashboard for system status
-3. User monitors detection events and warnings
-4. User responds to alerts as needed
+#### 5.3.1 正常操作流程
+1. 用户登录Web客户端
+2. 用户查看仪表板了解系统状态
+3. 用户监控检测事件和警告
+4. 用户根据需要响应警报
 
-#### 5.3.2 Device Management Flow
-1. User navigates to device configuration page
-2. User selects target device
-3. User adjusts device parameters
-4. System sends configuration to server
-5. Server forwards configuration to device
+#### 5.3.2 设备管理流程
+1. 用户导航到设备配置页面
+2. 用户选择目标设备
+3. 用户调整设备参数
+4. 系统将配置发送到服务器
+5. 服务器将配置转发到设备
 
-#### 5.3.3 Alert Response Flow
-1. System detects rockfall and generates alert
-2. Web client receives real-time notification
-3. User reviews alert details and images
-4. User sends appropriate command to device if needed
-5. System updates alert status
+#### 5.3.3 警报响应流程
+1. 系统检测到落石并生成警报
+2. Web客户端接收实时通知
+3. 用户查看警报详情和图像
+4. 用户根据需要向设备发送适当的命令
+5. 系统更新警报状态
 
-## 6. Data Flow Diagrams
+## 6. 数据流图
 
-### 6.1 Rockfall Detection Flow
+### 6.1 落石检测流程
 ```
 Lidar Sensor → MCU Data Processing → Rockfall Detected → Camera Trigger → Image Capture → AI Verification → Data Transmission to Server → Server Storage → Web Client Notification
 ```
 
-### 6.2 Command Execution Flow
+### 6.2 命令执行流程
 ```
 Web Client → Server Command Queue → Device Polling → Command Delivery → Command Execution → Status Update → Server Sync → Web Client Update
 ```
 
-### 6.3 Heartbeat Flow
+### 6.3 心跳流程
 ```
 MCU → Heartbeat Packet → Server → Status Update → Database → Web Client Sync
 ```
 
-## 7. Security Considerations
+## 7. 安全考虑
 
-### 7.1 Authentication
-- **Device Authentication**: Unique device ID and shared secret for hardware devices
-- **User Authentication**: JWT tokens for web client users
-- **Token Expiration**: Short-lived tokens with refresh mechanism
+### 7.1 认证
+- **设备认证**：硬件设备的唯一设备ID和共享密钥
+- **用户认证**：Web客户端用户的JWT令牌
+- **令牌过期**：带刷新机制的短期令牌
 
-### 7.2 Authorization
-- **Role-Based Access Control**: Admin and operator roles with different permissions
-- **Device Access Control**: Users can only access devices they are authorized to manage
+### 7.2 授权
+- **基于角色的访问控制**：具有不同权限的管理员和操作员角色
+- **设备访问控制**：用户只能访问他们有权管理的设备
 
-### 7.3 Data Protection
-- **Encryption**: HTTP for all server-client communications (demo only)
-- **Password Hashing**: bcrypt for user password storage
-- **Sensitive Data**: No storage of unnecessary sensitive information
+### 7.3 数据保护
+- **加密**：所有服务器-客户端通信使用HTTP（仅演示）
+- **密码哈希**：用户密码存储使用bcrypt
+- **敏感数据**：不存储不必要的敏感信息
 
-### 7.4 Network Security
-- **Firewall Configuration**: Restrict device communication to specific server ports
-- **WiFi Security**: WPA2 encryption for device WiFi connections
-- **Network Isolation**: Consider separate network for critical devices
+### 7.4 网络安全
+- **防火墙配置**：将设备通信限制为特定服务器端口
+- **WiFi安全**：设备WiFi连接使用WPA2加密
+- **网络隔离**：考虑为关键设备设置单独的网络
 
-### 7.5 Physical Security
-- **Tamper Protection**: Physical security measures for hardware installations
-- **Environmental Protection**: Weatherproof enclosures for outdoor devices
+### 7.5 物理安全
+- **防篡改保护**：硬件安装的物理安全措施
+- **环境保护**：户外设备的防风雨外壳
 
-## 8. Implementation Plan
+## 8. 实施计划
 
-### 8.1 Development Phases
+### 8.1 开发阶段
 
-#### Phase 1: Hardware Prototype
-- Select and integrate MCU, lidar sensor, and camera
-- Implement basic lidar data processing
-- Develop communication protocol with server
+#### 阶段1：硬件原型
+- 选择并集成MCU、激光雷达传感器和摄像头
+- 实现基本激光雷达数据处理
+- 开发与服务器的通信协议
 
-#### Phase 2: Server Backend
-- Set up Python backend with API endpoints
-- Implement database schema and data models
-- Develop device management and data processing logic
+#### 阶段2：服务器后端
+- 设置带有API端点的Python后端
+- 实现数据库架构和数据模型
+- 开发设备管理和数据处理逻辑
 
-#### Phase 3: Web Client
-- Create React frontend with core UI components
-- Implement user authentication and authorization
-- Develop real-time notification system
+#### 阶段3：Web客户端
+- 创建带有核心UI组件的React前端
+- 实现用户认证和授权
+- 开发实时通知系统
 
-#### Phase 4: Integration Testing
-- Test end-to-end system functionality
-- Validate detection accuracy and reliability
-- Optimize performance and security
+#### 阶段4：集成测试
+- 测试端到端系统功能
+- 验证检测准确性和可靠性
+- 优化性能和安全性
 
-#### Phase 5: Deployment
-- Deploy server infrastructure
-- Install and configure hardware devices
-- Train users on system operation
+#### 阶段5：部署
+- 部署服务器基础设施
+- 安装和配置硬件设备
+- 培训用户系统操作
 
-### 8.2 Testing Strategy
+### 8.2 测试策略
 
-#### Hardware Testing
-- **Unit Tests**: Test individual hardware components
-- **Integration Tests**: Test component interactions
-- **Field Tests**: Test in real-world railway environments
+#### 硬件测试
+- **单元测试**：测试单个硬件组件
+- **集成测试**：测试组件交互
+- **现场测试**：在真实铁路环境中测试
 
-#### Server Testing
-- **API Tests**: Validate all API endpoints
-- **Database Tests**: Ensure data integrity and performance
-- **Load Tests**: Test system under high device count
+#### 服务器测试
+- **API测试**：验证所有API端点
+- **数据库测试**：确保数据完整性和性能
+- **负载测试**：在高设备数量下测试系统
 
-#### Web Client Testing
-- **UI Tests**: Validate user interface functionality
-- **Responsiveness Tests**: Test on different screen sizes
-- **Performance Tests**: Test loading times and real-time updates
+#### Web客户端测试
+- **UI测试**：验证用户界面功能
+- **响应性测试**：在不同屏幕尺寸上测试
+- **性能测试**：测试加载时间和实时更新
 
-### 8.3 Maintenance Plan
+### 8.3 维护计划
 
-#### Regular Maintenance
-- **Firmware Updates**: Periodic updates for MCU firmware
-- **Software Updates**: Regular updates for server and client software
-- **Hardware Inspection**: Scheduled physical inspections of devices
+#### 定期维护
+- **固件更新**：MCU固件的定期更新
+- **软件更新**：服务器和客户端软件的定期更新
+- **硬件检查**：设备的定期物理检查
 
-#### Troubleshooting
-- **Monitoring System**: Continuous monitoring of device health
-- **Logging System**: Comprehensive logging for debugging
-- **Alerting System**: Proactive alerts for system issues
+#### 故障排除
+- **监控系统**：设备健康的持续监控
+- **日志系统**：用于调试的全面日志记录
+- **警报系统**：系统问题的主动警报
 
-## 9. Conclusion
+## 9. 结论
 
-### 9.1 System Benefits
-- **Early Detection**: Provides early warning of potential rockfalls
-- **Accurate Monitoring**: High-precision lidar technology ensures reliable detection
-- **Real-time Response**: Immediate alerts and image verification
-- **Remote Management**: Web-based control and monitoring
-- **Cost-effective**: Solar-powered hardware reduces operational costs
+### 9.1 系统优势
+- **早期检测**：提供潜在落石的早期预警
+- **准确监控**：高精度激光雷达技术确保可靠检测
+- **实时响应**：即时警报和图像验证
+- **远程管理**：基于Web的控制和监控
+- **成本效益**：太阳能供电硬件降低运营成本
 
-### 9.2 Future Enhancements
-- **AI Integration**: Machine learning for improved detection accuracy
-- **Predictive Analytics**: Forecasting potential rockfall risks
-- **Expanded Coverage**: Additional sensors for comprehensive monitoring
-- **Mobile App**: Smartphone application for on-the-go monitoring
+### 9.2 未来增强
+- **AI集成**：机器学习提高检测准确性
+- **预测分析**：预测潜在落石风险
+- **扩展覆盖**：额外传感器实现全面监控
+- **移动应用**：用于移动监控的智能手机应用
 
-### 9.3 Success Criteria
-- **Detection Accuracy**: ≥95% accuracy in rockfall detection
-- **Response Time**: ≤5 seconds from detection to alert
-- **System Reliability**: ≥99% uptime under normal conditions
-- **User Satisfaction**: Positive feedback from railway operators
+### 9.3 成功标准
+- **检测准确性**：落石检测准确率≥95%
+- **响应时间**：从检测到警报≤5秒
+- **系统可靠性**：正常条件下≥99%的正常运行时间
+- **用户满意度**：铁路运营商的积极反馈
 
-## 10. Appendices
+## 10. 附录
 
-### 10.1 Glossary
-- **MCU**: Microcontroller Unit
-- **Lidar**: Light Detection and Ranging
-- **JWT**: JSON Web Token
-- **API**: Application Programming Interface
-- **WebSocket**: Real-time communication protocol
+### 10.1 术语表
+- **MCU**：微控制器单元
+- **Lidar**：激光检测与测距
+- **JWT**：JSON Web令牌
+- **API**：应用程序编程接口
+- **WebSocket**：实时通信协议
 
-### 10.2 References
-- Requirements Document: `d:\liujun\Lidar\project\doc\requirement.md`
-- Lidar Sensor Datasheet: [Manufacturer Documentation]
-- MCU Technical Specifications: [Manufacturer Documentation]
-- Camera Technical Specifications: [Manufacturer Documentation]
+### 10.2 参考资料
+- 需求文档：`d:\liujun\Lidar\project\doc\requirement.md`
+- 激光雷达传感器 datasheet：[制造商文档]
+- MCU技术规格：[制造商文档]
+- 摄像头技术规格：[制造商文档]
 
-### 10.3 Contact Information
-- System Architect: [Name]
-- Hardware Engineer: [Name]
-- Software Developer: [Name]
-- Project Manager: [Name]
+### 10.3 联系信息
+- 系统架构师：[姓名]
+- 硬件工程师：[姓名]
+- 软件开发者：[姓名]
+- 项目经理：[姓名]

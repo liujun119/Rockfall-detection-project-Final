@@ -1,98 +1,95 @@
+# 铁路落石检测系统
 
-# Railway Rockfall Detection System
+## 系统概述
+铁路落石检测系统旨在使用激光雷达技术监控铁路轨道上的潜在落石。该系统由三个主要组件组成：
+1. **硬件层**：MCU设备、激光雷达传感器和摄像头
+2. **服务器层**：基于Python的后端，使用SQLite数据库
+3. **Web客户端层**：基于React的前端，用于系统管理和监控
 
-## System Overview
-The Railway Rockfall Detection System is designed to monitor railway tracks for potential rockfalls using lidar technology. The system consists of three main components:
-1. **Hardware Layer**: MCU device, lidar sensor, and camera
-2. **Server Layer**: Python-based backend with SQLite database
-3. **Web Client Layer**: React-based frontend for system management and monitoring
+## 硬件组件
+### MCU设备
+- 处理激光雷达数据以检测铁路轨道上的落石
+- 实时向服务器发送检测结果
+- 控制摄像头在检测到落石时捕获图像, 并进行AI图像识别
+- 将捕获的图像上传到服务器
+- 接收并执行来自服务器的命令
+- 与服务器保持心跳连接
 
-## Hardware Components
-### MCU Device
-- Process lidar data to detect rockfalls on railway tracks
-- Send detection results to the server in real-time
-- Control camera to capture images when rockfalls are detected
-- Upload captured images to the server
-- Receive and execute commands from the server
-- Maintain heartbeat connection with the server
+### 2D激光雷达
+- 收集铁路轨道区域的点云数据
+- 提供高精度距离测量
+- 在各种天气条件下可靠运行
 
-### Lidar Sensor
-- Collect point cloud data of railway track areas
-- Provide high-precision distance measurements
-- Operate reliably in various weather conditions
+### 摄像头
+- 捕获检测到的落石事件的清晰图像
+- 支持通过MCU命令进行远程触发
+- 提供足够的分辨率用于事件验证
 
-### Camera
-- Capture clear images of detected rockfall events
-- Support remote triggering via MCU commands
-- Provide sufficient resolution for event verification
+## 服务器需求
+### 技术栈
+1. **语言**：Python
+2. **数据库**：SQLite
 
-## Server Requirements
-### Technical Stack
-1. **Language**: Python
-2. **Database**: SQLite
+### 核心功能
+1. **设备管理**
+   - MCU设备注册和认证API
+   - 与MCU设备保持心跳连接的API
+   - 查询MCU设备状态的API（在线/离线等）
+   - Web客户端管理已部署MCU设备的API
 
-### Core Functions
-1. **Device Management**
-   - API for MCU device registration and authentication
-   - API for maintaining heartbeat connections with MCU devices
-   - API for querying MCU device status (online/offline, etc.)
-   - API for web client to manage deployed MCU devices
+2. **数据处理**
+   - 接收来自MCU设备的检测结果的API
+   - 接收和存储MCU设备上传的图像的API
+   - 用于存储检测事件、设备状态和用户信息的数据库架构
 
-2. **Data Processing**
-   - API for receiving detection results from MCU devices
-   - API for receiving and storing images uploaded by MCU devices
-   - Database schema for storing detection events, device status, and user information
+3. **命令与控制**
+   - 向MCU设备发送命令的API（例如，调整激光雷达参数）
+   - Web客户端向MCU设备发送命令的API
 
-3. **Command & Control**
-   - API for sending commands to MCU devices (e.g., trigger camera, adjust lidar parameters)
-   - API for web client to send commands to MCU devices
+4. **Web客户端集成**
+   - 用户认证API（登录/注销/注册）
+   - 用户账户管理API
+   - 检索检测结果和图像的API
+   - 检索警告通知的API
+   - Web客户端的实时警告通知系统
 
-4. **Web Client Integration**
-   - User authentication API (login/logout/register)
-   - User account management API
-   - API for retrieving detection results and images
-   - API for retrieving warning notifications
-   - Real-time warning notification system for web clients
+5. **数据查询**
+   - 带有过滤选项的检测历史查询API（时间范围、位置、严重程度）
+   - 查询与检测事件相关的图像历史的API
 
-5. **Data Query**
-   - API for querying detection history with filtering options (time range, location, severity)
-   - API for querying image history associated with detection events
+## Web客户端需求
+### 技术栈
+1. **框架**：React
 
-## Web Client Requirements
-### Technical Stack
-1. **Framework**: React
+### 核心功能
+1. **用户界面**
+   - 带认证的登录页面
+   - 显示MCU设备状态和系统概览的仪表板页面
+   - 带事件列表和图像库的检测历史页面
+   - 显示活动和历史警报的警告通知页面
+   - 用于管理MCU设置的设备配置页面
 
-### Core Features
-1. **User Interface**
-   - Login page with authentication
-   - Dashboard page displaying MCU device statuses and system overview
-   - Detection history page with event list and image gallery
-   - Warning notification page showing active and historical alerts
-   - Device configuration page for managing MCU settings
+2. **功能需求**
+   - 当收到来自服务器的警告时显示实时警告
+   - 提供清除警告或向MCU设备发送命令的按钮
+   - 支持用户账户管理（个人资料编辑、密码更改）
+   - 允许过滤和搜索检测历史
+   - 突出显示系统名称"铁路落石检测系统"
+   - 包含"吉利学院"的标志信息
 
-2. **Functional Requirements**
-   - Display real-time warnings when received from the server
-   - Provide buttons to clear warnings or send commands to MCU devices
-   - Support user account management (profile editing, password change)
-   - Allow filtering and searching of detection history
-   - Display system name "铁路落石检测系统" prominently
-   - Include copyright information for "吉利学院"
+3. **用户体验**
+   - 适应不同屏幕尺寸的响应式设计
+   - 页面之间的直观导航
+   - 警告级别的清晰视觉指示器
+   - 图像和数据的快速加载时间
 
-3. **User Experience**
-   - Responsive design for different screen sizes
-   - Intuitive navigation between pages
-   - Clear visual indicators for warning levels
-   - Fast loading times for images and data
+## 系统工作流程
+1. **检测阶段**：激光雷达传感器收集数据 → MCU处理数据 → 检测到落石
+2. **验证阶段**：MCU触发摄像头 → 摄像头捕获图像 → MCU调用AI验证落石
+3. **警报阶段**：MCU向服务器发送检测结果和图像 → 服务器存储数据 → 服务器向Web客户端发送警告
+4. **响应阶段**：用户在Web客户端上查看警报和图像 → 用户向MCU发送命令（如有需要）
 
-## System Workflow
-1. **Detection Phase**: Lidar sensor collects data → MCU processes data → Rockfall detected
-2. **Verification Phase**: MCU triggers camera → Camera captures image → MCU call AI to verify rockfall
-3. **Alert Phase**: MCU sends detection result and image to server → Server stores data → Server sends warning to web client
-4. **Response Phase**: User reviews alert and image on web client → User sends command to MCU (if needed)
-
-## Security Considerations
-- Implement secure authentication for all API endpoints
-- Encrypt data transmission between MCU, server, and web client
-- Implement access control for user accounts
-- Regular database backups to prevent data loss
-
+## 安全考虑
+- 为所有API端点实现安全认证
+- 加密MCU、服务器和Web客户端之间的数据传输
+- 为用户账户实现访问控制

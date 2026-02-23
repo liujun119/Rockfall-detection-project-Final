@@ -4,27 +4,96 @@ class Device {
   // 创建设备
   static async create(deviceData) {
     try {
-      const result = await db.run(`
+      console.log('Creating device with data:', deviceData);
+      
+      // 检查设备名称是否已存在
+      const existingDeviceByName = await db.get(`SELECT * FROM devices WHERE device_name = '${deviceData.device_name}'`);
+      if (existingDeviceByName) {
+        throw new Error('设备名称已存在');
+      }
+      
+      // 生成一个唯一的设备ID
+      let deviceId;
+      let isUnique = false;
+      
+      while (!isUnique) {
+        deviceId = Math.floor(Math.random() * 1000000);
+        const existingDeviceById = await db.get(`SELECT * FROM devices WHERE device_id = ${deviceId}`);
+        if (!existingDeviceById) {
+          isUnique = true;
+        }
+      }
+      
+      console.log('Generated unique device ID:', deviceId);
+      
+      // 直接执行INSERT语句，包含设备ID
+      const insertSql = `
         INSERT INTO devices (
-          device_name, device_ip, railway_location, railway_direction, 
+          device_id, device_name, device_ip, railway_location, railway_direction, 
           distance_from_reference, left_boundary_distance, left_boundary_angle, 
           right_boundary_distance, right_boundary_angle, hardware_version, firmware_version
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `, [
-        deviceData.device_name,
-        deviceData.device_ip,
-        deviceData.railway_location || '成渝铁路',
-        deviceData.railway_direction || '下行线',
-        deviceData.distance_from_reference || 0.0,
-        deviceData.left_boundary_distance || 5.0,
-        deviceData.left_boundary_angle || 15.0,
-        deviceData.right_boundary_distance || 5.0,
-        deviceData.right_boundary_angle || -15.0,
-        deviceData.hardware_version,
-        deviceData.firmware_version
-      ]);
-      return { device_id: result.lastInsertRowid };
+        ) VALUES (
+          ${deviceId},
+          '${deviceData.device_name}',
+          ${deviceData.device_ip ? `'${deviceData.device_ip}'` : 'NULL'},
+          '${deviceData.railway_location || '成渝铁路'}',
+          ${deviceData.railway_direction ? `'${deviceData.railway_direction}'` : `'下行线'`},
+          ${deviceData.distance_from_reference || 0.0},
+          ${deviceData.left_boundary_distance || 5.0},
+          ${deviceData.left_boundary_angle || 15.0},
+          ${deviceData.right_boundary_distance || 5.0},
+          ${deviceData.right_boundary_angle || -15.0},
+          ${deviceData.hardware_version ? `'${deviceData.hardware_version}'` : 'NULL'},
+          ${deviceData.firmware_version ? `'${deviceData.firmware_version}'` : 'NULL'}
+        )
+      `;
+      
+      console.log('Executing SQL:', insertSql);
+      await db.run(insertSql);
+      console.log('Device created successfully with ID:', deviceId);
+      
+      return { device_id: deviceId };
     } catch (error) {
+      console.error('Error creating device:', error);
+      throw error;
+    }
+  }
+  
+  // 更新设备
+  static async update(id, deviceData) {
+    try {
+      console.log('Updating device with ID:', id, 'data:', deviceData);
+      
+      // 检查设备名称是否已存在（排除当前设备）
+      const existingDeviceByName = await db.get(`SELECT * FROM devices WHERE device_name = '${deviceData.device_name}' AND device_id != ${id}`);
+      if (existingDeviceByName) {
+        throw new Error('设备名称已存在');
+      }
+      
+      // 直接执行UPDATE语句
+      const updateSql = `
+        UPDATE devices SET
+          device_name = '${deviceData.device_name}',
+          device_ip = ${deviceData.device_ip ? `'${deviceData.device_ip}'` : 'NULL'},
+          railway_location = '${deviceData.railway_location || '成渝铁路'}',
+          railway_direction = ${deviceData.railway_direction ? `'${deviceData.railway_direction}'` : `'下行线'`},
+          distance_from_reference = ${deviceData.distance_from_reference || 0.0},
+          left_boundary_distance = ${deviceData.left_boundary_distance || 5.0},
+          left_boundary_angle = ${deviceData.left_boundary_angle || 15.0},
+          right_boundary_distance = ${deviceData.right_boundary_distance || 5.0},
+          right_boundary_angle = ${deviceData.right_boundary_angle || -15.0},
+          hardware_version = ${deviceData.hardware_version ? `'${deviceData.hardware_version}'` : 'NULL'},
+          firmware_version = ${deviceData.firmware_version ? `'${deviceData.firmware_version}'` : 'NULL'}
+        WHERE device_id = ${id}
+      `;
+      
+      console.log('Executing SQL:', updateSql);
+      await db.run(updateSql);
+      console.log('Device updated successfully with ID:', id);
+      
+      return { success: true };
+    } catch (error) {
+      console.error('Error updating device:', error);
       throw error;
     }
   }
@@ -32,8 +101,13 @@ class Device {
   // 获取所有设备
   static async getAll() {
     try {
-      return await db.all('SELECT * FROM devices');
+      console.log('Getting all devices...');
+      const devices = await db.all('SELECT * FROM devices');
+      console.log('Devices found:', devices.length);
+      console.log('First device:', devices[0]);
+      return devices;
     } catch (error) {
+      console.error('Error getting all devices:', error);
       throw error;
     }
   }
@@ -41,39 +115,9 @@ class Device {
   // 根据ID获取设备
   static async getById(id) {
     try {
-      return await db.get('SELECT * FROM devices WHERE device_id = ?', [id]);
+      return await db.get(`SELECT * FROM devices WHERE device_id = ${id}`);
     } catch (error) {
-      throw error;
-    }
-  }
-
-  // 更新设备
-  static async update(id, deviceData) {
-    try {
-      const result = await db.run(`
-        UPDATE devices SET
-          device_name = ?,
-          railway_location = ?,
-          railway_direction = ?,
-          distance_from_reference = ?,
-          left_boundary_distance = ?,
-          left_boundary_angle = ?,
-          right_boundary_distance = ?,
-          right_boundary_angle = ?
-        WHERE device_id = ?
-      `, [
-        deviceData.device_name,
-        deviceData.railway_location || '成渝铁路',
-        deviceData.railway_direction || '下行线',
-        deviceData.distance_from_reference || 0.0,
-        deviceData.left_boundary_distance || 5.0,
-        deviceData.left_boundary_angle || 15.0,
-        deviceData.right_boundary_distance || 5.0,
-        deviceData.right_boundary_angle || -15.0,
-        id
-      ]);
-      return { changes: result.changes };
-    } catch (error) {
+      console.error('Error getting device by ID:', error);
       throw error;
     }
   }
@@ -81,12 +125,10 @@ class Device {
   // 更新设备状态
   static async updateStatus(id, status) {
     try {
-      const result = await db.run(
-        'UPDATE devices SET status = ?, last_heartbeat = CURRENT_TIMESTAMP WHERE device_id = ?',
-        [status, id]
-      );
-      return { changes: result.changes };
+      await db.run(`UPDATE devices SET status = '${status}', last_heartbeat = CURRENT_TIMESTAMP WHERE device_id = ${id}`);
+      return { changes: 1 };
     } catch (error) {
+      console.error('Error updating device status:', error);
       throw error;
     }
   }
@@ -94,15 +136,19 @@ class Device {
   // 删除设备
   static async delete(id) {
     try {
-      const result = await db.run('DELETE FROM devices WHERE device_id = ?', [id]);
-      return { changes: result.changes };
+      await db.run(`DELETE FROM devices WHERE device_id = ${id}`);
+      return { changes: 1 };
     } catch (error) {
+      console.error('Error deleting device:', error);
       throw error;
     }
   }
 
   // 获取设备位置字符串
   static getLocationString(device) {
+    if (!device) {
+      return '未知位置';
+    }
     return `位于${device.railway_location}，${device.railway_direction}，${device.distance_from_reference}米处`;
   }
 }

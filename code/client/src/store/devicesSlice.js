@@ -10,6 +10,12 @@ export const fetchDevices = createAsyncThunk(
   async (_, { rejectWithValue, getState }) => {
     try {
       const { user } = getState();
+      
+      // 检查用户是否已认证
+      if (!user.token) {
+        return rejectWithValue({ message: '用户未认证，请重新登录' });
+      }
+      
       const response = await axios.get(`${API_BASE_URL}/devices`, {
         headers: {
           Authorization: `Bearer ${user.token}`
@@ -28,6 +34,12 @@ export const fetchDeviceById = createAsyncThunk(
   async (deviceId, { rejectWithValue, getState }) => {
     try {
       const { user } = getState();
+      
+      // 检查用户是否已认证
+      if (!user.token) {
+        return rejectWithValue({ message: '用户未认证，请重新登录' });
+      }
+      
       const response = await axios.get(`${API_BASE_URL}/devices/${deviceId}`, {
         headers: {
           Authorization: `Bearer ${user.token}`
@@ -46,6 +58,12 @@ export const updateDevice = createAsyncThunk(
   async ({ deviceId, deviceData }, { rejectWithValue, getState }) => {
     try {
       const { user } = getState();
+      
+      // 检查用户是否已认证
+      if (!user.token) {
+        return rejectWithValue({ message: '用户未认证，请重新登录' });
+      }
+      
       const response = await axios.put(`${API_BASE_URL}/devices/${deviceId}`, deviceData, {
         headers: {
           Authorization: `Bearer ${user.token}`
@@ -64,6 +82,12 @@ export const deleteDevice = createAsyncThunk(
   async (deviceId, { rejectWithValue, getState }) => {
     try {
       const { user } = getState();
+      
+      // 检查用户是否已认证
+      if (!user.token) {
+        return rejectWithValue({ message: '用户未认证，请重新登录' });
+      }
+      
       const response = await axios.delete(`${API_BASE_URL}/devices/${deviceId}`, {
         headers: {
           Authorization: `Bearer ${user.token}`
@@ -82,6 +106,12 @@ export const createDevice = createAsyncThunk(
   async (deviceData, { rejectWithValue, getState }) => {
     try {
       const { user } = getState();
+      
+      // 检查用户是否已认证
+      if (!user.token) {
+        return rejectWithValue({ message: '用户未认证，请重新登录' });
+      }
+      
       const response = await axios.post(`${API_BASE_URL}/devices/register`, deviceData, {
         headers: {
           Authorization: `Bearer ${user.token}`
@@ -192,8 +222,18 @@ const devicesSlice = createSlice({
       })
       .addCase(createDevice.fulfilled, (state, action) => {
         state.loading = false;
-        // 添加新设备到列表
-        state.devices.push(action.payload);
+        // 添加新设备到列表，确保数据格式一致
+        const newDevice = {
+          device_id: action.payload.device_id,
+          device_name: action.meta.arg.device_name,
+          location: action.payload.location,
+          railway_location: action.meta.arg.railway_location,
+          railway_direction: action.meta.arg.railway_direction,
+          distance_from_reference: action.meta.arg.distance_from_reference,
+          status: 'offline',
+          last_heartbeat: null
+        };
+        state.devices.push(newDevice);
         state.error = null;
       })
       .addCase(createDevice.rejected, (state, action) => {

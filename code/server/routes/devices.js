@@ -38,13 +38,16 @@ router.post('/register', async (req, res) => {
       { expiresIn: config.jwt.expiresIn }
     );
     
-    // 获取设备信息
-    const device = await Device.getById(result.device_id);
-    
-    const location = Device.getLocationString(device);
-    res.json({ success: true, device_id: device.device_id, auth_token: deviceToken, location });
+    // 直接使用请求数据生成位置字符串，避免再次查询数据库
+    const location = `位于${req.body.railway_location || '成渝铁路'}，${req.body.railway_direction || '下行线'}，${req.body.distance_from_reference || 0}米处`;
+    res.json({ success: true, device_id: result.device_id, auth_token: deviceToken, location });
   } catch (error) {
-    res.status(500).json({ success: false, message: '注册失败' });
+    console.error('设备注册失败:', error);
+    if (error.message === '设备名称已存在') {
+      res.status(400).json({ success: false, message: '设备名称已存在' });
+    } else {
+      res.status(500).json({ success: false, message: '注册失败' });
+    }
   }
 });
 
@@ -148,7 +151,12 @@ router.put('/:id', authenticateToken, async (req, res) => {
     
     res.json({ success: true, device: { location: Device.getLocationString(device), ...device } });
   } catch (error) {
-    res.status(500).json({ success: false, message: '更新失败' });
+    console.error('设备更新失败:', error);
+    if (error.message === '设备名称已存在') {
+      res.status(400).json({ success: false, message: '设备名称已存在' });
+    } else {
+      res.status(500).json({ success: false, message: '更新失败' });
+    }
   }
 });
 

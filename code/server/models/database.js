@@ -96,18 +96,18 @@ async function initDatabase() {
     const bcrypt = require('bcryptjs');
     const adminPassword = bcrypt.hashSync('admin123', 10);
     
-    // 检查是否已存在管理员用户
-    const result = db.exec('SELECT * FROM users WHERE username = "admin"');
-    const adminExists = result.length > 0 && result[0].values.length > 0;
+    // 强制删除并重新创建管理员用户
+    db.exec('DELETE FROM users WHERE username = "admin"');
+    db.exec(`INSERT INTO users (username, password_hash, email, role) VALUES ('admin', '${adminPassword}', 'admin@example.com', 'admin')`);
+    console.log('Admin user created.');
     
-    if (!adminExists) {
-      db.run(
-        `INSERT INTO users (username, password_hash, email, role) VALUES (?, ?, ?, ?)`,
-        ['admin', adminPassword, 'admin@example.com', 'admin']
-      );
-      console.log('Admin user created.');
+    // 检查用户表中的所有用户
+    const users = db.exec('SELECT * FROM users');
+    if (users.length > 0 && users[0].values.length > 0) {
+      console.log('Users in database:', users[0].values.length);
+      console.log('First user:', users[0].values[0]);
     } else {
-      console.log('Admin user already exists.');
+      console.log('No users in database.');
     }
     
     // 保存数据库到文件
@@ -139,11 +139,10 @@ class Database {
   static run(sql, params = []) {
     return new Promise((resolve, reject) => {
       try {
-        const stmt = db.prepare(sql);
-        const result = stmt.run(params);
-        stmt.free();
+        // 使用exec方法执行SQL语句
+        db.exec(sql);
         saveDatabase();
-        resolve(result);
+        resolve({ success: true });
       } catch (error) {
         reject(error);
       }
@@ -155,7 +154,7 @@ class Database {
     return new Promise((resolve, reject) => {
       try {
         // 使用exec方法执行查询
-        const result = db.exec(sql, params);
+        const result = db.exec(sql);
         
         // 处理结果
         if (result.length > 0 && result[0].values.length > 0) {
@@ -182,10 +181,28 @@ class Database {
   static all(sql, params = []) {
     return new Promise((resolve, reject) => {
       try {
-        const stmt = db.prepare(sql);
-        const result = stmt.all(params);
-        stmt.free();
-        resolve(result);
+        // 使用exec方法执行查询
+        const result = db.exec(sql);
+        
+        // 处理结果
+        if (result.length > 0 && result[0].values.length > 0) {
+          const rows = result[0].values;
+          const columns = result[0].columns;
+          const resultArray = [];
+          
+          // 将结果转换为对象数组
+          for (const row of rows) {
+            const rowObj = {};
+            for (let i = 0; i < columns.length; i++) {
+              rowObj[columns[i]] = row[i];
+            }
+            resultArray.push(rowObj);
+          }
+          
+          resolve(resultArray);
+        } else {
+          resolve([]);
+        }
       } catch (error) {
         reject(error);
       }
@@ -196,9 +213,44 @@ class Database {
   static each(sql, params = []) {
     return new Promise((resolve, reject) => {
       try {
-        const stmt = db.prepare(sql);
-        const result = stmt.iterate(params);
-        resolve(result);
+        // 使用exec方法执行查询
+        const result = db.exec(sql);
+        
+        // 处理结果
+        if (result.length > 0 && result[0].values.length > 0) {
+          const rows = result[0].values;
+          const columns = result[0].columns;
+          const resultArray = [];
+          
+          // 将结果转换为对象数组
+          for (const row of rows) {
+            const rowObj = {};
+            for (let i = 0; i < columns.length; i++) {
+              rowObj[columns[i]] = row[i];
+            }
+            resultArray.push(rowObj);
+          }
+          
+          // 返回一个简单的迭代器
+          let index = 0;
+          const iterator = {
+            next: () => {
+              if (index < resultArray.length) {
+                return { value: resultArray[index++], done: false };
+              } else {
+                return { done: true };
+              }
+            }
+          };
+          
+          resolve(iterator);
+        } else {
+          // 返回一个空迭代器
+          const iterator = {
+            next: () => ({ done: true })
+          };
+          resolve(iterator);
+        }
       } catch (error) {
         reject(error);
       }

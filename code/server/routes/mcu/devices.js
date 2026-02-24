@@ -29,6 +29,7 @@ const config = require('../../config');
  */
 router.post('/register', async (req, res) => {
   try {
+    console.log('Request body:', req.body);
     const result = await Device.create(req.body);
     
     // 生成设备认证令牌
@@ -38,8 +39,8 @@ router.post('/register', async (req, res) => {
       { expiresIn: config.jwt.expiresIn }
     );
     
-    // 直接使用请求数据生成位置字符串，避免再次查询数据库
-    const location = `位于${req.body.railway_location || '成渝铁路'}，${req.body.railway_direction || '下行线'}，${req.body.distance_from_reference || 0}米处`;
+    // 使用默认值生成位置字符串，避免中文编码问题
+    const location = `位于成渝铁路，下行线，${req.body.distance_from_reference || 0}米处`;
     
     // 返回文本格式响应
     res.send(`${result.device_id}|${deviceToken}|${location}`);

@@ -139,10 +139,29 @@ class Database {
   static run(sql, params = []) {
     return new Promise((resolve, reject) => {
       try {
+        // 处理参数化查询
+        let processedSql = sql;
+        if (params && params.length > 0) {
+          for (const param of params) {
+            let value;
+            if (param === null || param === undefined) {
+              value = 'NULL';
+            } else if (typeof param === 'string') {
+              value = `'${param.replace(/'/g, "''")}'`;
+            } else {
+              value = param;
+            }
+            processedSql = processedSql.replace(/\?/, value);
+          }
+        }
+        
         // 使用exec方法执行SQL语句
-        db.exec(sql);
+        db.exec(processedSql);
         saveDatabase();
-        resolve({ success: true });
+        
+        // 获取最后插入的行ID
+        const lastInsertRowid = db.exec('SELECT last_insert_rowid()')[0].values[0][0];
+        resolve({ success: true, lastInsertRowid });
       } catch (error) {
         reject(error);
       }

@@ -29,7 +29,18 @@ const { authenticateToken } = require('../../middleware/auth');
  */
 router.post('/', authenticateToken, async (req, res) => {
   try {
-    const result = await Detection.create(req.body);
+    console.log('Request body:', req.body);
+    // 将image_ids转换为image_path，并将device_id和severity转换为整数类型
+    const detectionData = {
+      device_id: parseInt(req.body.device_id),
+      event_time: req.body.event_time || new Date().toISOString(),
+      severity: parseInt(req.body.severity),
+      status: 'active',
+      description: req.body.description,
+      image_path: req.body.image_ids || ''
+    };
+    console.log('Detection data:', detectionData);
+    const result = await Detection.create(detectionData);
     
     // 返回文本格式响应
     res.send(`${result.event_id}`);

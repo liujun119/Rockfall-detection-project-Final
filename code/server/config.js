@@ -39,6 +39,6 @@ module.exports = {
         }
       ]
     },
-    apis: ['./routes/*.js']
+    apis: ['./routes/*.js', './routes/mcu/*.js']
   }
 };

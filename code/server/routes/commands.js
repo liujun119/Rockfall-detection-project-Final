@@ -93,6 +93,7 @@ router.post('/:id/execute', authenticateToken, async (req, res) => {
     if (req.body.status === 'executed') {
       await Command.markAsExecuted(commandId);
     }
+    
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ success: false, message: '更新命令状态失败' });

@@ -272,12 +272,9 @@
 
 ### 4.3 API端点
 
-#### 4.3.1 设备管理API
-- `POST /api/devices/register` - 注册新MCU设备
-  - **请求格式**：`application/x-www-form-urlencoded`（用于MCU）或`application/json`（用于Web）
-  - **表单字段**：`device_id`、`device_name`、`railway_location`、`railway_direction`、`distance_from_reference`、`left_boundary_distance`、`left_boundary_angle`、`right_boundary_distance`、`right_boundary_angle`、`hardware_version`、`firmware_version`
-  - **JSON主体**：`{"device_id": "string", "device_name": "string", "railway_location": "成渝铁路", "railway_direction": "下行线", "distance_from_reference": 1234.5, "left_boundary_distance": 5.0, "left_boundary_angle": 15.0, "right_boundary_distance": 5.0, "right_boundary_angle": -15.0, "hardware_version": "string", "firmware_version": "string"}`
-  - **响应**：`{"success": true, "device_id": "string", "auth_token": "string", "location": "位于成渝铁路，下行线，1234.5米处"}`（JSON）或`device_id|auth_token|location`（用于MCU的文本）
+#### 4.3.1 Web客户端API
+
+##### 4.3.1.1 设备管理API
 - `GET /api/devices` - 获取所有设备及其状态
   - **头部**：`Authorization: Bearer {user_token}`
   - **响应**：`[{"device_id": "string", "device_name": "string", "location": "位于成渝铁路，下行线，1234.5米处", "railway_location": "成渝铁路", "status": "online/offline", "last_heartbeat": "timestamp"}]`
@@ -291,20 +288,8 @@
 - `DELETE /api/devices/{id}` - 移除设备
   - **头部**：`Authorization: Bearer {user_token}`
   - **响应**：`{"success": true}`
-- `POST /api/devices/{id}/heartbeat` - 更新设备心跳
-  - **头部**：`Authorization: Bearer {device_auth_token}`
-  - **请求格式**：`application/x-www-form-urlencoded`（用于MCU）或`application/json`（用于Web）
-  - **表单字段**：`status`、`signal_strength`、`firmware_version`
-  - **JSON主体**：`{"status": "online", "signal_strength": -75, "firmware_version": "1.0.0"}`
-  - **响应**：`{"success": true, "commands_pending": 2}`（JSON）或`commands_pending`（用于MCU的文本）
 
-#### 4.3.2 检测数据API
-- `POST /api/detections` - 接收来自设备的检测结果
-  - **头部**：`Authorization: Bearer {device_auth_token}`
-  - **请求格式**：`application/x-www-form-urlencoded`（用于MCU）或`application/json`（用于Web）
-  - **表单字段**：`device_id`、`event_time`、`severity`、`description`、`image_ids`（逗号分隔）
-  - **JSON主体**：`{"device_id": "string", "event_time": "timestamp", "severity": 3, "description": "Rockfall detected", "image_ids": ["string"]}`
-  - **响应**：`{"success": true, "event_id": "string"}`（JSON）或`event_id`（用于MCU的文本）
+##### 4.3.1.2 检测数据API
 - `GET /api/detections` - 获取所有检测事件
   - **头部**：`Authorization: Bearer {user_token}`
   - **查询参数**：`?limit=10&offset=0&status=active`
@@ -321,11 +306,7 @@
   - **查询参数**：`?start_time=timestamp&end_time=timestamp&severity_min=2&status=active`
   - **响应**：`[{"event_id": "string", "device_id": "string", "event_time": "timestamp", "severity": 3, "status": "active", "description": "Rockfall detected"}]`
 
-#### 4.3.3 图像管理API
-- `POST /api/images/upload` - 接收来自设备的图像上传
-  - **头部**：`Authorization: Bearer {device_auth_token}, Content-Type: multipart/form-data`
-  - **表单数据**：`image: file, device_id: string, timestamp: string`
-  - **响应**：`{"success": true, "image_id": "string", "image_path": "string"}`（JSON）或`image_id|image_path`（用于MCU的文本）
+##### 4.3.1.3 图像管理API
 - `GET /api/images/{id}` - 通过ID获取图像
   - **头部**：`Authorization: Bearer {user_token}`
   - **响应**：图像文件（JPEG）
@@ -333,7 +314,7 @@
   - **头部**：`Authorization: Bearer {user_token}`
   - **响应**：`[{"image_id": "string", "image_path": "string", "timestamp": "string"}]`
 
-#### 4.3.4 命令API
+##### 4.3.1.4 命令API
 - `POST /api/commands` - 向设备发送命令
   - **头部**：`Authorization: Bearer {user_token}`
   - **请求主体**：`{"device_id": "string", "command_type": "camera_trigger", "command_data": {"duration": 5000}}`
@@ -345,14 +326,8 @@
   - **头部**：`Authorization: Bearer {user_token}`
   - **查询参数**：`?status=pending`
   - **响应**：`[{"command_id": "string", "command_type": "camera_trigger", "status": "pending", "created_at": "timestamp"}]`
-- `POST /api/commands/{id}/execute` - 将命令标记为已执行
-  - **头部**：`Authorization: Bearer {device_auth_token}`
-  - **请求格式**：`application/x-www-form-urlencoded`（用于MCU）或`application/json`（用于Web）
-  - **表单字段**：`status`、`execution_result`
-  - **JSON主体**：`{"status": "executed", "execution_result": "success"}`
-  - **响应**：`{"success": true}`（JSON）或`OK`（用于MCU的文本）
 
-#### 4.3.5 用户管理API
+##### 4.3.1.5 用户管理API
 - `POST /api/auth/login` - 用户登录
   - **请求主体**：`{"username": "string", "password": "string"}`
   - **响应**：`{"success": true, "user_id": "string", "username": "string", "token": "string", "role": "admin/operator"}`
@@ -376,6 +351,42 @@
   - **头部**：`Authorization: Bearer {user_token}`
   - **请求主体**：`{"old_password": "string", "new_password": "string"}`
   - **响应**：`{"success": true}`
+
+#### 4.3.2 MCU设备API
+
+##### 4.3.2.1 设备管理API
+- `POST /api/devices/register` - 注册新MCU设备
+  - **请求格式**：`application/x-www-form-urlencoded`
+  - **表单字段**：`device_name`、`railway_location`、`railway_direction`、`distance_from_reference`、`left_boundary_distance`、`left_boundary_angle`、`right_boundary_distance`、`right_boundary_angle`、`hardware_version`、`firmware_version`
+  - **响应**：`device_id|auth_token|location`（文本格式）
+- `POST /api/devices/{id}/heartbeat` - 更新设备心跳
+  - **头部**：`Authorization: Bearer {device_auth_token}`
+  - **请求格式**：`application/x-www-form-urlencoded`
+  - **表单字段**：`status`、`signal_strength`、`firmware_version`
+  - **响应**：`commands_pending`（文本格式）
+- `GET /api/devices/{id}/commands` - 获取设备的待执行命令
+  - **头部**：`Authorization: Bearer {device_auth_token}`
+  - **响应**：命令字符串列表，每行一个命令（文本格式）
+
+##### 4.3.2.2 检测数据API
+- `POST /api/detections` - 发送检测结果
+  - **头部**：`Authorization: Bearer {device_auth_token}`
+  - **请求格式**：`application/x-www-form-urlencoded`
+  - **表单字段**：`device_id`、`event_time`、`severity`、`description`、`image_ids`（逗号分隔）
+  - **响应**：`event_id`（文本格式）
+
+##### 4.3.2.3 图像管理API
+- `POST /api/images/upload` - 上传检测图像
+  - **头部**：`Authorization: Bearer {device_auth_token}, Content-Type: multipart/form-data`
+  - **表单数据**：`image: file, device_id: string, timestamp: string`
+  - **响应**：`image_id|image_path`（文本格式）
+
+##### 4.3.2.4 命令API
+- `POST /api/commands/{id}/execute` - 标记命令为已执行
+  - **头部**：`Authorization: Bearer {device_auth_token}`
+  - **请求格式**：`application/x-www-form-urlencoded`
+  - **表单字段**：`status`、`execution_result`
+  - **响应**：`OK`（文本格式）
 
 ### 4.4 API文档
 

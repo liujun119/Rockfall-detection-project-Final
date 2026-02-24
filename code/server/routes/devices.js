@@ -40,6 +40,8 @@ router.post('/register', async (req, res) => {
     
     // 直接使用请求数据生成位置字符串，避免再次查询数据库
     const location = `位于${req.body.railway_location || '成渝铁路'}，${req.body.railway_direction || '下行线'}，${req.body.distance_from_reference || 0}米处`;
+    
+    // 始终返回JSON格式响应
     res.json({ success: true, device_id: result.device_id, auth_token: deviceToken, location });
   } catch (error) {
     console.error('设备注册失败:', error);
@@ -222,49 +224,13 @@ router.post('/:id/heartbeat', authenticateToken, async (req, res) => {
     // 检查待处理命令
     const commands = await Command.getPendingByDeviceId(deviceId);
     
+    // 返回JSON格式响应
     res.json({ success: true, commands_pending: commands.length });
   } catch (error) {
     res.status(500).json({ success: false, message: '更新心跳失败' });
   }
 });
 
-/**
- * @openapi
- * /api/devices/{id}/commands:
- *   get:
- *     summary: 获取设备的命令
- *     tags: [设备管理]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: integer }
- *     responses:
- *       200:
- *         description: 成功
- */
-router.get('/:id/commands', authenticateToken, async (req, res) => {
-  try {
-    const deviceId = parseInt(req.params.id);
-    
-    const commands = await Command.getPendingByDeviceId(deviceId);
-    
-    // 生成命令字符串
-    const commandStrings = commands.map(cmd => {
-      return cmd.command_data ? `${cmd.command_type}|${cmd.command_data}` : cmd.command_type;
-    });
-    
-    // 更新命令状态为已发送
-    for (const cmd of commands) {
-      await Command.markAsSent(cmd.command_id);
-    }
-    
-    res.send(commandStrings.join('\n'));
-  } catch (error) {
-    res.status(500).json({ success: false, message: '获取命令失败' });
-  }
-});
+
 
 module.exports = router;

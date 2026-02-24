@@ -45,12 +45,14 @@ const detectionsRouter = require('./routes/detections');
 const authRouter = require('./routes/auth');
 const commandsRouter = require('./routes/commands');
 const uploadsRouter = require('./routes/uploads');
+const mcuRouter = require('./routes/mcu');
 
 app.use('/api/devices', devicesRouter);
 app.use('/api/detections', detectionsRouter);
 app.use('/api', authRouter);
 app.use('/api/commands', commandsRouter);
 app.use('/api/uploads', uploadsRouter);
+app.use('/api/mcu', mcuRouter);
 
 // 健康检查端点
 app.get('/health', (req, res) => {

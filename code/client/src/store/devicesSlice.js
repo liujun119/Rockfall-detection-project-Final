@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axios from 'axios';
+import { logoutUser } from './userSlice';
 
 // API基础URL
 const API_BASE_URL = 'http://localhost:8000/api';
@@ -7,7 +8,7 @@ const API_BASE_URL = 'http://localhost:8000/api';
 // 获取所有设备
 export const fetchDevices = createAsyncThunk(
   'devices/fetchAll',
-  async (_, { rejectWithValue, getState }) => {
+  async (_, { rejectWithValue, getState, dispatch }) => {
     try {
       const { user } = getState();
       
@@ -23,6 +24,13 @@ export const fetchDevices = createAsyncThunk(
       });
       return response.data;
     } catch (error) {
+      // 检查是否是无效的令牌错误
+      if (error.response?.data?.message === '无效的令牌') {
+        // 注销用户
+        dispatch(logoutUser());
+        // 重定向到登录页面
+        window.location.href = '/login';
+      }
       return rejectWithValue(error.response?.data || { message: '获取设备失败' });
     }
   }
@@ -31,7 +39,7 @@ export const fetchDevices = createAsyncThunk(
 // 获取设备详情
 export const fetchDeviceById = createAsyncThunk(
   'devices/fetchById',
-  async (deviceId, { rejectWithValue, getState }) => {
+  async (deviceId, { rejectWithValue, getState, dispatch }) => {
     try {
       const { user } = getState();
       
@@ -47,6 +55,13 @@ export const fetchDeviceById = createAsyncThunk(
       });
       return response.data;
     } catch (error) {
+      // 检查是否是无效的令牌错误
+      if (error.response?.data?.message === '无效的令牌') {
+        // 注销用户
+        dispatch(logoutUser());
+        // 重定向到登录页面
+        window.location.href = '/login';
+      }
       return rejectWithValue(error.response?.data || { message: '获取设备详情失败' });
     }
   }
@@ -55,7 +70,7 @@ export const fetchDeviceById = createAsyncThunk(
 // 更新设备信息
 export const updateDevice = createAsyncThunk(
   'devices/update',
-  async ({ deviceId, deviceData }, { rejectWithValue, getState }) => {
+  async ({ deviceId, deviceData }, { rejectWithValue, getState, dispatch }) => {
     try {
       const { user } = getState();
       
@@ -71,6 +86,13 @@ export const updateDevice = createAsyncThunk(
       });
       return response.data;
     } catch (error) {
+      // 检查是否是无效的令牌错误
+      if (error.response?.data?.message === '无效的令牌') {
+        // 注销用户
+        dispatch(logoutUser());
+        // 重定向到登录页面
+        window.location.href = '/login';
+      }
       return rejectWithValue(error.response?.data || { message: '更新设备失败' });
     }
   }
@@ -79,7 +101,7 @@ export const updateDevice = createAsyncThunk(
 // 删除设备
 export const deleteDevice = createAsyncThunk(
   'devices/delete',
-  async (deviceId, { rejectWithValue, getState }) => {
+  async (deviceId, { rejectWithValue, getState, dispatch }) => {
     try {
       const { user } = getState();
       
@@ -95,6 +117,13 @@ export const deleteDevice = createAsyncThunk(
       });
       return { success: response.data.success, deviceId };
     } catch (error) {
+      // 检查是否是无效的令牌错误
+      if (error.response?.data?.message === '无效的令牌') {
+        // 注销用户
+        dispatch(logoutUser());
+        // 重定向到登录页面
+        window.location.href = '/login';
+      }
       return rejectWithValue(error.response?.data || { message: '删除设备失败' });
     }
   }
@@ -103,7 +132,7 @@ export const deleteDevice = createAsyncThunk(
 // 添加设备
 export const createDevice = createAsyncThunk(
   'devices/create',
-  async (deviceData, { rejectWithValue, getState }) => {
+  async (deviceData, { rejectWithValue, getState, dispatch }) => {
     try {
       const { user } = getState();
       
@@ -119,6 +148,13 @@ export const createDevice = createAsyncThunk(
       });
       return response.data;
     } catch (error) {
+      // 检查是否是无效的令牌错误
+      if (error.response?.data?.message === '无效的令牌') {
+        // 注销用户
+        dispatch(logoutUser());
+        // 重定向到登录页面
+        window.location.href = '/login';
+      }
       return rejectWithValue(error.response?.data || { message: '添加设备失败' });
     }
   }

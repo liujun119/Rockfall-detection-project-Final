@@ -108,57 +108,6 @@
 - **轮询间隔**：可配置，正常操作默认5秒
 - **快速命令传递**：为关键命令实现长轮询（超时25秒）
 
-##### 3.1.5.2 数据传输端点
-
-1. **检测结果**
-   - **端点**：`POST /api/detections`
-   - **格式**：`application/x-www-form-urlencoded`
-   - **字段**：`device_id`、`event_time`、`severity`、`description`、`image_ids`（逗号分隔）
-   - **示例**：`device_id=dev123&event_time=2026-02-22T12:00:00&severity=3&description=Rockfall+detected&image_ids=img1,img2`
-   - **响应处理**：从纯文本响应中存储event_id
-
-2. **图像上传**
-   - **端点**：`POST /api/images/upload`
-   - **格式**：`multipart/form-data`
-   - **字段**：`image`（文件）、`device_id`、`timestamp`
-   - **响应处理**：从纯文本响应中存储返回的image_id
-
-3. **心跳**
-   - **端点**：`POST /api/devices/{id}/heartbeat`
-   - **格式**：`application/x-www-form-urlencoded`
-   - **字段**：`status`、`signal_strength`、`firmware_version`
-   - **示例**：`status=online&signal_strength=-75&firmware_version=1.0.0`
-   - **响应处理**：检查简单文本格式中的待处理命令
-
-##### 3.1.5.3 命令接收
-
-1. **命令轮询**
-   - **端点**：`GET /api/devices/{id}/commands`
-   - **头部**：`Authorization: Bearer {device_auth_token}`
-   - **查询参数**：`?mode=long`（用于长轮询）
-   - **响应格式**：简单文本格式，每行一个命令
-   - **示例响应**：
-     ```
-     camera_trigger|duration=5000|resolution=1920x1080
-     lidar_config|scan_rate=10|range=50
-     ```
-   - **响应处理**：使用简单字符串分割解析命令
-   - **长轮询行为**：服务器保持连接打开，直到有命令可用或超时（25秒）
-   - **快速命令传递**：当Web客户端确认警报时，服务器通过长轮询连接立即向MCU发送命令
-
-2. **命令执行**
-   - **端点**：`POST /api/commands/{id}/execute`
-   - **格式**：`application/x-www-form-urlencoded`
-   - **字段**：`status`、`execution_result`
-   - **示例**：`status=executed&execution_result=success`
-
-##### 3.1.5.4 命令类型
-
-| 命令类型 | 描述 | 参数 |
-|-------------|-------------|-------------|
-| `lidar_config` | 配置激光雷达传感器参数 | `scan_rate` (Hz)、`range` (m) |
-| `heartbeat_interval` | 设置心跳间隔 | `interval` (秒) |
-| `restart` | 重启MCU设备 | N/A |
 
 ##### 3.1.5.5 错误处理
 - **连接错误**：使用指数退避重试
@@ -275,6 +224,12 @@
 #### 4.3.1 Web客户端API
 
 ##### 4.3.1.1 设备管理API
+- `POST /api/devices/register` - 注册新MCU设备
+  - **请求格式**：`application/json`
+  - **请求主体**：`{"device_name": "string", "railway_location": "成渝铁路", "railway_direction": "下行线", "distance_from_reference": 1234.5, "left_boundary_distance": 5.0, "left_boundary_angle": 15.0, "right_boundary_distance": 5.0}`
+  - **参数说明**：所有字段均为必填，不允许为空
+  - **响应**：`{"success": true, "device_id": "number", "device_name": "string", "device_pincode": "string"}`
+  - **说明**：设备名、device_id、device_pincode后续不允许修改。device_pincode根据设备名和device_id加密生成。注册成功后，以上信息均需要显示给用户。
 - `GET /api/devices` - 获取所有设备及其状态
   - **头部**：`Authorization: Bearer {user_token}`
   - **响应**：`[{"device_id": "string", "device_name": "string", "location": "位于成渝铁路，下行线，1234.5米处", "railway_location": "成渝铁路", "status": "online/offline", "last_heartbeat": "timestamp"}]`
@@ -355,34 +310,35 @@
 #### 4.3.2 MCU设备API
 
 ##### 4.3.2.1 设备管理API
-- `POST /api/devices/register` - 注册新MCU设备
+
+- `POST /api/mcu/devices/connect` - 连接服务器并获取认证令牌
   - **请求格式**：`application/x-www-form-urlencoded`
-  - **表单字段**：`device_name`、`railway_location`、`railway_direction`、`distance_from_reference`、`left_boundary_distance`、`left_boundary_angle`、`right_boundary_distance`、`right_boundary_angle`、`hardware_version`、`firmware_version`
-  - **响应**：`device_id|auth_token|location`（文本格式）
-- `POST /api/devices/{id}/heartbeat` - 更新设备心跳
+  - **表单字段**：`device_id`、`device_pincode`
+  - **响应**：`device_auth_token|railway_location|railway_direction|distance_from_reference|left_boundary_distance|left_boundary_angle|right_boundary_distance`（文本格式）
+- `POST /api/mcu/devices/{id}/heartbeat` - 更新设备心跳
   - **头部**：`Authorization: Bearer {device_auth_token}`
   - **请求格式**：`application/x-www-form-urlencoded`
   - **表单字段**：`status`、`signal_strength`、`firmware_version`
   - **响应**：`commands_pending`（文本格式）
-- `GET /api/devices/{id}/commands` - 获取设备的待执行命令
+- `GET /api/mcu/devices/{id}/commands` - 获取设备的待执行命令
   - **头部**：`Authorization: Bearer {device_auth_token}`
   - **响应**：命令字符串列表，每行一个命令（文本格式）
 
 ##### 4.3.2.2 检测数据API
-- `POST /api/detections` - 发送检测结果
+- `POST /api/mcu/detections` - 发送检测结果
   - **头部**：`Authorization: Bearer {device_auth_token}`
   - **请求格式**：`application/x-www-form-urlencoded`
   - **表单字段**：`device_id`、`event_time`、`severity`、`description`、`image_ids`（逗号分隔）
   - **响应**：`event_id`（文本格式）
 
 ##### 4.3.2.3 图像管理API
-- `POST /api/images/upload` - 上传检测图像
+- `POST /api/mcu/uploads/image` - 上传检测图像
   - **头部**：`Authorization: Bearer {device_auth_token}, Content-Type: multipart/form-data`
   - **表单数据**：`image: file, device_id: string, timestamp: string`
   - **响应**：`image_id|image_path`（文本格式）
 
 ##### 4.3.2.4 命令API
-- `POST /api/commands/{id}/execute` - 标记命令为已执行
+- `POST /api/mcu/commands/{id}/execute` - 标记命令为已执行
   - **头部**：`Authorization: Bearer {device_auth_token}`
   - **请求格式**：`application/x-www-form-urlencoded`
   - **表单字段**：`status`、`execution_result`
@@ -519,6 +475,57 @@
 - **响应时间**：关键命令<2秒
 - **优先级**：警报确认命令获得最高优先级
 - **可扩展性**：处理最多100个并发长轮询连接
+
+#### 4.5.6 设备注册与配置流程
+
+##### 4.5.6.1 Web客户端注册新MCU设备流程
+1. **用户登录**：Web客户端用户登录系统，获取认证令牌（token）
+2. **用户操作**：Web客户端用户填写设备注册表单，包括设备名称、铁路位置、铁路方向、里程、边界参数等信息，所有字段不允许为空
+3. **API调用**：Web客户端发送`POST /api/devices/register`请求到服务器，携带认证令牌
+4. **服务器处理**：
+   - 验证请求参数
+   - 生成唯一的`device_id`
+   - 根据设备名和device_id加密生成`device_pincode`
+   - 创建设备记录到数据库
+   - 构建设备位置描述
+5. **响应返回**：服务器返回`device_id`、`device_name`和`device_pincode`给Web客户端
+6. **用户记录**：Web客户端显示注册成功信息，并提示用户记录`device_id`、`device_name`和`device_pincode`，用于后续MCU设备的配置
+
+##### 4.5.6.2 MCU设备连接与配置流程
+1. **MCU启动**：MCU设备通电启动，进入初始化状态
+2. **设备配置**：MCU设备读取本地存储的`device_id`和`device_auth_token`
+3. **连接服务器**：
+   - 如果本地没有存储`device_auth_token`，MCU设备进入连接模式
+   - MCU设备发送`POST /api/mcu/devices/connect`请求到服务器，携带`device_id`和`device_pincode`（用户手动配置）
+   - 服务器验证`device_id`和`device_pincode`是否匹配
+   - 服务器生成`device_auth_token`
+   - 服务器返回`device_auth_token`和设备配置参数给MCU设备
+   - MCU设备存储`device_auth_token`到本地
+4. **应用配置**：
+   - MCU设备应用返回的配置参数，初始化传感器参数
+5. **建立连接**：
+   - MCU设备发送`POST /api/mcu/devices/{id}/heartbeat`请求到服务器，携带`device_auth_token`
+   - 服务器更新设备状态为`online`
+   - 服务器返回待处理命令数量
+6. **正常运行**：
+   - MCU设备开始正常运行，定期发送心跳
+   - MCU设备定期轮询获取待执行命令
+   - MCU设备在检测到落石时发送检测结果和图像
+
+##### 4.5.6.3 配置更新流程
+1. **用户登录**：Web客户端用户登录系统，获取认证令牌（token）
+2. **用户操作**：Web客户端用户修改设备配置信息（不包括设备名、device_id、device_pincode）
+3. **API调用**：Web客户端发送`PUT /api/devices/{id}`请求到服务器，携带认证令牌
+4. **服务器处理**：
+   - 验证请求参数
+   - 更新设备配置到数据库
+   - 生成配置更新命令
+5. **命令传递**：
+   - 服务器将配置更新命令添加到设备的命令队列
+   - MCU设备下次轮询时获取到配置更新命令
+   - MCU设备执行配置更新命令，应用新配置
+   - MCU设备发送命令执行确认到服务器
+6. **状态同步**：服务器更新设备状态，Web客户端实时显示更新后的配置信息
 
 ## 5. Web客户端层设计
 

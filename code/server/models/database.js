@@ -3,20 +3,30 @@ const fs = require('fs');
 const path = require('path');
 const config = require('../config');
 
+console.log('database.js loaded');
+console.log('Config:', config);
+
 let db = null;
 
 // 初始化数据库
 async function initDatabase() {
   try {
+    console.log('开始初始化数据库...');
     const SQL = await initSqlJs();
+    console.log('SQL.js loaded successfully.');
     
     // 尝试读取现有数据库文件
     let dbBuffer;
     const dbPath = path.resolve(__dirname, '..', config.database.path);
+    console.log('Database path:', dbPath);
     
     try {
       if (fs.existsSync(dbPath)) {
+        console.log('Database file exists, reading...');
         dbBuffer = fs.readFileSync(dbPath);
+        console.log('Database file read successfully.');
+      } else {
+        console.log('Database file does not exist, creating new database.');
       }
     } catch (err) {
       console.error('Error reading database file:', err);
@@ -24,9 +34,13 @@ async function initDatabase() {
     
     // 创建或加载数据库
     if (dbBuffer) {
+      console.log('Loading database from buffer...');
       db = new SQL.Database(dbBuffer);
+      console.log('Database loaded successfully from buffer.');
     } else {
+      console.log('Creating new database...');
       db = new SQL.Database();
+      console.log('New database created successfully.');
     }
     
     console.log('Connected to the SQLite database.');
@@ -157,13 +171,42 @@ class Database {
         }
         
         // 使用exec方法执行SQL语句
+        console.log('Executing SQL:', processedSql);
         db.exec(processedSql);
         saveDatabase();
         
         // 获取最后插入的行ID
-        const lastInsertRowid = db.exec('SELECT last_insert_rowid()')[0].values[0][0];
-        resolve({ success: true, lastInsertRowid });
+        const lastInsertRowidResult = db.exec('SELECT last_insert_rowid()');
+        console.log('Last insert row ID result:', lastInsertRowidResult);
+        console.log('Last insert row ID result length:', lastInsertRowidResult.length);
+        console.log('Last insert row ID result[0]:', lastInsertRowidResult[0]);
+        console.log('Last insert row ID result[0].values:', lastInsertRowidResult[0].values);
+        console.log('Last insert row ID result[0].values.length:', lastInsertRowidResult[0].values.length);
+        console.log('Last insert row ID result[0].values[0]:', lastInsertRowidResult[0].values[0]);
+        console.log('Last insert row ID result[0].values[0].length:', lastInsertRowidResult[0].values[0].length);
+        const lastInsertRowid = lastInsertRowidResult[0].values[0][0];
+        console.log('Last insert row ID:', lastInsertRowid);
+        
+        // 尝试使用不同的方法来获取最后插入的行ID
+        try {
+          const result = db.exec('SELECT * FROM detections ORDER BY event_id DESC LIMIT 1');
+          console.log('Last detection result:', result);
+          if (result.length > 0 && result[0].values.length > 0) {
+            const lastDetection = result[0].values[0];
+            console.log('Last detection:', lastDetection);
+            const lastEventId = lastDetection[0];
+            console.log('Last event ID:', lastEventId);
+            resolve({ success: true, lastInsertRowid: lastEventId });
+          } else {
+            console.error('Failed to get last detection');
+            resolve({ success: true, lastInsertRowid });
+          }
+        } catch (error) {
+          console.error('Error getting last detection:', error);
+          resolve({ success: true, lastInsertRowid });
+        }
       } catch (error) {
+        console.error('Error executing SQL:', error);
         reject(error);
       }
     });
@@ -173,8 +216,26 @@ class Database {
   static get(sql, params = []) {
     return new Promise((resolve, reject) => {
       try {
+        // 处理参数化查询
+        let processedSql = sql;
+        if (params && params.length > 0) {
+          for (const param of params) {
+            let value;
+            if (param === null || param === undefined) {
+              value = 'NULL';
+            } else if (typeof param === 'string') {
+              value = `'${param.replace(/'/g, "''")}'`;
+            } else {
+              value = param;
+            }
+            processedSql = processedSql.replace(/\?/, value);
+          }
+        }
+        
         // 使用exec方法执行查询
-        const result = db.exec(sql);
+        console.log('Executing GET SQL:', processedSql);
+        const result = db.exec(processedSql);
+        console.log('GET SQL result:', result);
         
         // 处理结果
         if (result.length > 0 && result[0].values.length > 0) {
@@ -187,11 +248,14 @@ class Database {
             rowObj[columns[i]] = row[i];
           }
           
+          console.log('GET SQL row object:', rowObj);
           resolve(rowObj);
         } else {
+          console.log('GET SQL no results found');
           resolve(null);
         }
       } catch (error) {
+        console.error('Error executing GET SQL:', error);
         reject(error);
       }
     });
@@ -201,8 +265,26 @@ class Database {
   static all(sql, params = []) {
     return new Promise((resolve, reject) => {
       try {
+        // 处理参数化查询
+        let processedSql = sql;
+        if (params && params.length > 0) {
+          for (const param of params) {
+            let value;
+            if (param === null || param === undefined) {
+              value = 'NULL';
+            } else if (typeof param === 'string') {
+              value = `'${param.replace(/'/g, "''")}'`;
+            } else {
+              value = param;
+            }
+            processedSql = processedSql.replace(/\?/, value);
+          }
+        }
+        
         // 使用exec方法执行查询
-        const result = db.exec(sql);
+        console.log('Executing ALL SQL:', processedSql);
+        const result = db.exec(processedSql);
+        console.log('ALL SQL result:', result);
         
         // 处理结果
         if (result.length > 0 && result[0].values.length > 0) {
@@ -219,11 +301,14 @@ class Database {
             resultArray.push(rowObj);
           }
           
+          console.log('ALL SQL row objects:', resultArray);
           resolve(resultArray);
         } else {
+          console.log('ALL SQL no results found');
           resolve([]);
         }
       } catch (error) {
+        console.error('Error executing ALL SQL:', error);
         reject(error);
       }
     });

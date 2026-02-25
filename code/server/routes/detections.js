@@ -50,9 +50,12 @@ router.post('/', authenticateToken, async (req, res) => {
  */
 router.get('/', authenticateToken, async (req, res) => {
   try {
+    console.log('Getting all detections');
     const detections = await Detection.getAll();
+    console.log('All detections:', detections);
     res.json(detections);
   } catch (error) {
+    console.error('Error getting all detections:', error);
     res.status(500).json({ success: false, message: '获取检测事件失败' });
   }
 });
@@ -77,14 +80,19 @@ router.get('/', authenticateToken, async (req, res) => {
 router.get('/:id', authenticateToken, async (req, res) => {
   try {
     const eventId = parseInt(req.params.id);
+    console.log('Getting detection with eventId:', eventId);
     const detection = await Detection.getById(eventId);
+    console.log('Detection result:', detection);
     
     if (!detection) {
+      console.log('Detection not found for eventId:', eventId);
       return res.status(404).json({ success: false, message: '检测事件不存在' });
     }
     
     // 获取设备信息
+    console.log('Getting device with deviceId:', detection.device_id);
     const device = await Device.getById(detection.device_id);
+    console.log('Device result:', device);
     
     res.json({
       ...detection,
@@ -92,6 +100,7 @@ router.get('/:id', authenticateToken, async (req, res) => {
       location: device ? Device.getLocationString(device) : '未知位置'
     });
   } catch (error) {
+    console.error('Error getting detection:', error);
     res.status(500).json({ success: false, message: '获取检测事件详情失败' });
   }
 });
@@ -120,6 +129,80 @@ router.get('/device/:device_id', authenticateToken, async (req, res) => {
     res.json(detections);
   } catch (error) {
     res.status(500).json({ success: false, message: '获取设备检测事件失败' });
+  }
+});
+
+/**
+ * @openapi
+ * /api/detections/{id}/status:
+ *   put:
+ *     summary: 更新检测事件状态
+ *     tags: [检测数据]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               status: { type: string }
+ *     responses:
+ *       200:
+ *         description: 更新成功
+ */
+router.put('/:id/status', authenticateToken, async (req, res) => {
+  try {
+    const eventId = parseInt(req.params.id);
+    const { status } = req.body;
+    
+    await Detection.updateStatus(eventId, status);
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ success: false, message: '更新检测事件状态失败' });
+  }
+});
+
+/**
+ * @openapi
+ * /api/detections/{id}/image: 
+ *   put:
+ *     summary: 更新检测事件图片路径
+ *     tags: [检测数据]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: integer }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               image_path: { type: string }
+ *     responses:
+ *       200:
+ *         description: 更新成功
+ */
+router.put('/:id/image', authenticateToken, async (req, res) => {
+  try {
+    const eventId = parseInt(req.params.id);
+    const { image_path } = req.body;
+    
+    await Detection.updateImagePath(eventId, image_path);
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ success: false, message: '更新检测事件图片路径失败' });
   }
 });
 

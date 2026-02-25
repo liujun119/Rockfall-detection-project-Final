@@ -3,6 +3,12 @@ const router = express.Router();
 const Detection = require('../../models/detection');
 const { authenticateToken } = require('../../middleware/auth');
 
+console.log('mcu/detections.js loaded');
+
+// 测试Detection模型
+console.log('Testing Detection model:', Detection);
+console.log('Detection.create method:', Detection.create);
+
 /**
  * @openapi
  * /api/mcu/detections:
@@ -41,6 +47,8 @@ router.post('/', authenticateToken, async (req, res) => {
     };
     console.log('Detection data:', detectionData);
     const result = await Detection.create(detectionData);
+    console.log('Create detection result:', result);
+    console.log('Event ID:', result.event_id);
     
     // 返回文本格式响应
     res.send(`${result.event_id}`);

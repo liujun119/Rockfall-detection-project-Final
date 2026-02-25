@@ -7,7 +7,24 @@ const { authenticateToken } = require('../../middleware/auth');
 // 配置文件存储
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    cb(null, './uploads');
+    // 根据设备ID和事件ID创建子目录
+    const deviceId = req.body.device_id || 'unknown';
+    const eventId = req.body.event_id || 'unknown';
+    const subDir = `./uploads/${deviceId}/${eventId}`;
+    
+    // 确保子目录存在
+    const fs = require('fs');
+    if (!fs.existsSync('./uploads')) {
+      fs.mkdirSync('./uploads', { recursive: true });
+    }
+    if (!fs.existsSync(`./uploads/${deviceId}`)) {
+      fs.mkdirSync(`./uploads/${deviceId}`, { recursive: true });
+    }
+    if (!fs.existsSync(subDir)) {
+      fs.mkdirSync(subDir, { recursive: true });
+    }
+    
+    cb(null, subDir);
   },
   filename: function (req, file, cb) {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
@@ -46,7 +63,20 @@ router.post('/image', authenticateToken, upload.single('image'), async (req, res
     }
     
     const imagePath = req.file.path;
-    const imageId = req.file.filename;
+    console.log('Original imagePath:', imagePath);
+    // 从imagePath中提取相对路径（去掉uploads前缀）作为imageId
+    // 并将反斜杠替换为正斜杠，确保URL格式正确
+    let imageId = imagePath;
+    // 移除开头的任何路径，只保留uploads之后的部分
+    const uploadsIndex = imageId.indexOf('uploads');
+    if (uploadsIndex !== -1) {
+      imageId = imageId.substring(uploadsIndex + 7); // 7是'uploads'的长度
+    }
+    // 将反斜杠替换为正斜杠
+    imageId = imageId.replace(/\\/g, '/');
+    // 移除开头的斜杠
+    imageId = imageId.replace(/^\//, '');
+    console.log('Processed imageId:', imageId);
     
     // 返回文本格式响应
     res.send(`${imageId}|${imagePath}`);

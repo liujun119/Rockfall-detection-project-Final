@@ -41,6 +41,9 @@ if (!fs.existsSync('./database')) {
   fs.mkdirSync('./database');
 }
 
+// 配置静态文件服务
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
 // 配置OpenAPI
 const openapiSpec = swaggerJsdoc(config.swagger);
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openapiSpec));

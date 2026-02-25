@@ -140,6 +140,9 @@ const DevicesPage = () => {
                 设备名称
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider border border-gray-200">
+                设备PIN码
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider border border-gray-200">
                 位置
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider border border-gray-200">
@@ -161,6 +164,9 @@ const DevicesPage = () => {
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 border border-gray-200">
                   {device.device_name}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 border border-gray-200">
+                  {device.device_pincode}
                 </td>
                 <td className="px-6 py-4 text-sm text-gray-600 border border-gray-200">
                   {device.location}

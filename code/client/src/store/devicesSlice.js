@@ -143,10 +143,18 @@ export const createDevice = createAsyncThunk(
       
       const response = await axios.post(`${API_BASE_URL}/devices/register`, deviceData, {
         headers: {
-          Authorization: `Bearer ${user.token}`
+          Authorization: `Bearer ${user.token}`,
+          'Content-Type': 'application/json'
         }
       });
-      return response.data;
+      
+      // 显示注册成功信息，包括device_id、device_name和device_pincode
+      if (response.data.success) {
+        alert(`设备注册成功！\n设备ID: ${response.data.device_id}\n设备名称: ${response.data.device_name}\n设备PIN码: ${response.data.device_pincode}\n\n请记录以上信息，用于后续MCU设备的配置。`);
+        return response.data;
+      } else {
+        return rejectWithValue(response.data || { message: '添加设备失败' });
+      }
     } catch (error) {
       // 检查是否是无效的令牌错误
       if (error.response?.data?.message === '无效的令牌') {
@@ -261,11 +269,16 @@ const devicesSlice = createSlice({
         // 添加新设备到列表，确保数据格式一致
         const newDevice = {
           device_id: action.payload.device_id,
-          device_name: action.meta.arg.device_name,
-          location: action.payload.location,
+          device_name: action.payload.device_name,
+          device_pincode: action.payload.device_pincode,
+          location: `位于${action.meta.arg.railway_location || '成渝铁路'}，${action.meta.arg.railway_direction || '下行线'}，${action.meta.arg.distance_from_reference || 0}米处`,
           railway_location: action.meta.arg.railway_location,
           railway_direction: action.meta.arg.railway_direction,
           distance_from_reference: action.meta.arg.distance_from_reference,
+          left_boundary_distance: action.meta.arg.left_boundary_distance,
+          left_boundary_angle: action.meta.arg.left_boundary_angle,
+          right_boundary_distance: action.meta.arg.right_boundary_distance,
+          right_boundary_angle: action.meta.arg.right_boundary_angle,
           status: 'offline',
           last_heartbeat: null
         };

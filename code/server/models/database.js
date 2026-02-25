@@ -48,7 +48,8 @@ async function initDatabase() {
         last_heartbeat TIMESTAMP,
         registered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         hardware_version TEXT,
-        firmware_version TEXT
+        firmware_version TEXT,
+        device_pincode TEXT
       )
     `);
 

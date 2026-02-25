@@ -26,12 +26,26 @@ class Device {
       
       console.log('Generated unique device ID:', deviceId);
       
-      // 直接执行INSERT语句，包含设备ID
+      // 生成device_pincode（根据设备名和device_id加密生成）
+      const crypto = require('crypto');
+      let devicePincode;
+      try {
+        devicePincode = crypto.createHash('sha256')
+          .update(`${deviceData.device_name}${deviceId}`)
+          .digest('hex')
+          .substring(0, 8); // 取前8位作为pincode
+      } catch (error) {
+        console.error('生成device_pincode失败:', error);
+        // 如果生成device_pincode失败，使用默认值
+        devicePincode = '00000000';
+      }
+      
+      // 直接执行INSERT语句，包含设备ID和device_pincode
       const insertSql = `
         INSERT INTO devices (
           device_id, device_name, device_ip, railway_location, railway_direction, 
           distance_from_reference, left_boundary_distance, left_boundary_angle, 
-          right_boundary_distance, right_boundary_angle, hardware_version, firmware_version
+          right_boundary_distance, right_boundary_angle, hardware_version, firmware_version, device_pincode
         ) VALUES (
           ${deviceId},
           '${deviceData.device_name}',
@@ -44,7 +58,8 @@ class Device {
           ${deviceData.right_boundary_distance || 5.0},
           ${deviceData.right_boundary_angle || -15.0},
           ${deviceData.hardware_version ? `'${deviceData.hardware_version}'` : 'NULL'},
-          ${deviceData.firmware_version ? `'${deviceData.firmware_version}'` : 'NULL'}
+          ${deviceData.firmware_version ? `'${deviceData.firmware_version}'` : 'NULL'},
+          '${devicePincode}'
         )
       `;
       
@@ -52,7 +67,7 @@ class Device {
       await db.run(insertSql);
       console.log('Device created successfully with ID:', deviceId);
       
-      return { device_id: deviceId };
+      return { device_id: deviceId, device_pincode: devicePincode };
     } catch (error) {
       console.error('Error creating device:', error);
       throw error;
@@ -140,6 +155,17 @@ class Device {
       return { changes: 1 };
     } catch (error) {
       console.error('Error deleting device:', error);
+      throw error;
+    }
+  }
+  
+  // 更新设备PIN码
+  static async updatePincode(deviceId, devicePincode) {
+    try {
+      await db.run(`UPDATE devices SET device_pincode = '${devicePincode}' WHERE device_id = ${deviceId}`);
+      return { changes: 1 };
+    } catch (error) {
+      console.error('更新设备PIN码失败:', error);
       throw error;
     }
   }

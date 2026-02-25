@@ -5,6 +5,7 @@ const Command = require('../models/command');
 const { authenticateToken } = require('../middleware/auth');
 const jwt = require('jsonwebtoken');
 const config = require('../config');
+const crypto = require('crypto');
 
 /**
  * @openapi
@@ -12,10 +13,12 @@ const config = require('../config');
  *   post:
  *     summary: 注册新MCU设备
  *     tags: [设备管理]
+ *     security:
+ *       - bearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
- *         application/x-www-form-urlencoded:
+ *         application/json:
  *           schema:
  *             type: object
  *             properties:
@@ -23,26 +26,27 @@ const config = require('../config');
  *               railway_location: { type: string }
  *               railway_direction: { type: string }
  *               distance_from_reference: { type: number }
+ *               left_boundary_distance: { type: number }
+ *               left_boundary_angle: { type: number }
+ *               right_boundary_distance: { type: number }
  *     responses:
  *       200:
  *         description: 注册成功
  */
-router.post('/register', async (req, res) => {
+router.post('/register', authenticateToken, async (req, res) => {
   try {
+    // 验证必填字段
+    const requiredFields = ['device_name', 'railway_location', 'railway_direction', 'distance_from_reference', 'left_boundary_distance', 'left_boundary_angle', 'right_boundary_distance', 'right_boundary_angle'];
+    for (const field of requiredFields) {
+      if (!req.body[field]) {
+        return res.status(400).json({ success: false, message: `${field}不能为空` });
+      }
+    }
+    
     const result = await Device.create(req.body);
     
-    // 生成设备认证令牌
-    const deviceToken = jwt.sign(
-      { device_id: result.device_id, type: 'device' },
-      config.jwt.secret,
-      { expiresIn: config.jwt.expiresIn }
-    );
-    
-    // 直接使用请求数据生成位置字符串，避免再次查询数据库
-    const location = `位于${req.body.railway_location || '成渝铁路'}，${req.body.railway_direction || '下行线'}，${req.body.distance_from_reference || 0}米处`;
-    
     // 始终返回JSON格式响应
-    res.json({ success: true, device_id: result.device_id, auth_token: deviceToken, location });
+    res.json({ success: true, device_id: result.device_id, device_name: req.body.device_name, device_pincode: result.device_pincode });
   } catch (error) {
     console.error('设备注册失败:', error);
     if (error.message === '设备名称已存在') {
@@ -69,14 +73,30 @@ router.get('/', authenticateToken, async (req, res) => {
   try {
     const devices = await Device.getAll();
     
-    const devicesWithLocation = devices.map(device => ({
-      device_id: device.device_id,
-      device_name: device.device_name,
-      location: Device.getLocationString(device),
-      railway_location: device.railway_location,
-      status: device.status,
-      last_heartbeat: device.last_heartbeat
-    }));
+    const devicesWithLocation = devices.map(device => {
+      // 生成device_pincode（根据设备名和device_id加密生成）
+      let devicePincode;
+      try {
+        devicePincode = crypto.createHash('sha256')
+          .update(`${device.device_name}${device.device_id}`)
+          .digest('hex')
+          .substring(0, 8); // 取前8位作为pincode
+      } catch (error) {
+        console.error(`生成设备 ${device.device_id} 的device_pincode失败:`, error);
+        // 如果生成device_pincode失败，使用默认值
+        devicePincode = '00000000';
+      }
+      
+      return {
+        device_id: device.device_id,
+        device_name: device.device_name,
+        device_pincode: devicePincode,
+        location: Device.getLocationString(device),
+        railway_location: device.railway_location,
+        status: device.status,
+        last_heartbeat: device.last_heartbeat
+      };
+    });
     
     res.json(devicesWithLocation);
   } catch (error) {
@@ -110,8 +130,22 @@ router.get('/:id', authenticateToken, async (req, res) => {
       return res.status(404).json({ success: false, message: '设备不存在' });
     }
     
+    // 生成device_pincode（根据设备名和device_id加密生成）
+    let devicePincode;
+    try {
+      devicePincode = crypto.createHash('sha256')
+        .update(`${device.device_name}${device.device_id}`)
+        .digest('hex')
+        .substring(0, 8); // 取前8位作为pincode
+    } catch (error) {
+      console.error(`生成设备 ${device.device_id} 的device_pincode失败:`, error);
+      // 如果生成device_pincode失败，使用默认值
+      devicePincode = '00000000';
+    }
+    
     const deviceWithLocation = {
       ...device,
+      device_pincode: devicePincode,
       location: Device.getLocationString(device)
     };
     
@@ -151,7 +185,20 @@ router.put('/:id', authenticateToken, async (req, res) => {
     
     const device = await Device.getById(deviceId);
     
-    res.json({ success: true, device: { location: Device.getLocationString(device), ...device } });
+    // 生成device_pincode（根据设备名和device_id加密生成）
+    let devicePincode;
+    try {
+      devicePincode = crypto.createHash('sha256')
+        .update(`${device.device_name}${device.device_id}`)
+        .digest('hex')
+        .substring(0, 8); // 取前8位作为pincode
+    } catch (error) {
+      console.error(`生成设备 ${device.device_id} 的device_pincode失败:`, error);
+      // 如果生成device_pincode失败，使用默认值
+      devicePincode = '00000000';
+    }
+    
+    res.json({ success: true, device: { location: Device.getLocationString(device), device_pincode: devicePincode, ...device } });
   } catch (error) {
     console.error('设备更新失败:', error);
     if (error.message === '设备名称已存在') {

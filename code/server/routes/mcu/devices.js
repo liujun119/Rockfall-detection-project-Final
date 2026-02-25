@@ -8,9 +8,9 @@ const config = require('../../config');
 
 /**
  * @openapi
- * /api/mcu/devices/register:
+ * /api/mcu/devices/connect:
  *   post:
- *     summary: 注册新MCU设备
+ *     summary: 连接服务器并获取认证令牌
  *     tags: [MCU设备]
  *     requestBody:
  *       required: true
@@ -19,34 +19,52 @@ const config = require('../../config');
  *           schema:
  *             type: object
  *             properties:
- *               device_name: { type: string }
- *               railway_location: { type: string }
- *               railway_direction: { type: string }
- *               distance_from_reference: { type: number }
+ *               device_id: { type: number }
+ *               device_pincode: { type: string }
  *     responses:
  *       200:
- *         description: 注册成功
+ *         description: 连接成功
  */
-router.post('/register', async (req, res) => {
+router.post('/connect', async (req, res) => {
   try {
-    console.log('Request body:', req.body);
-    const result = await Device.create(req.body);
+    const { device_id, device_pincode } = req.body;
+    
+    if (!device_id || !device_pincode) {
+      return res.status(400).send('device_id和device_pincode不能为空');
+    }
+    
+    // 获取设备信息
+    const device = await Device.getById(parseInt(device_id));
+    if (!device) {
+      return res.status(404).send('设备不存在');
+    }
+    
+    // 验证device_pincode（根据设备名和device_id加密生成并验证）
+    const crypto = require('crypto');
+    const expectedPincode = crypto.createHash('sha256')
+      .update(`${device.device_name}${device.device_id}`)
+      .digest('hex')
+      .substring(0, 8); // 取前8位作为pincode
+    
+    if (device_pincode !== expectedPincode) {
+      return res.status(401).send('device_pincode错误');
+    }
     
     // 生成设备认证令牌
-    const deviceToken = jwt.sign(
-      { device_id: result.device_id, type: 'device' },
+    const deviceAuthToken = jwt.sign(
+      { device_id: device.device_id, type: 'device' },
       config.jwt.secret,
       { expiresIn: config.jwt.expiresIn }
     );
     
-    // 使用默认值生成位置字符串，避免中文编码问题
-    const location = `位于成渝铁路，下行线，${req.body.distance_from_reference || 0}米处`;
+    // 构建响应（device_auth_token|铁路位置|铁路方向|里程|左侧边界距离|左侧边界角度|右侧边界距离）
+    const response = `${deviceAuthToken}|${device.railway_location}|${device.railway_direction}|${device.distance_from_reference}|${device.left_boundary_distance}|${device.left_boundary_angle}|${device.right_boundary_distance}`;
     
     // 返回文本格式响应
-    res.send(`${result.device_id}|${deviceToken}|${location}`);
+    res.send(response);
   } catch (error) {
-    console.error('设备注册失败:', error);
-    res.status(500).send('注册失败');
+    console.error('设备连接失败:', error);
+    res.status(500).send('连接失败');
   }
 });
 

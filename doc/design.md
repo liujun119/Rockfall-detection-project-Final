@@ -225,6 +225,7 @@
 
 ##### 4.3.1.1 设备管理API
 - `POST /api/devices/register` - 注册新MCU设备
+  - **头部**：`Authorization: Bearer {user_token}`
   - **请求格式**：`application/json`
   - **请求主体**：`{"device_name": "string", "railway_location": "成渝铁路", "railway_direction": "下行线", "distance_from_reference": 1234.5, "left_boundary_distance": 5.0, "left_boundary_angle": 15.0, "right_boundary_distance": 5.0}`
   - **参数说明**：所有字段均为必填，不允许为空

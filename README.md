@@ -21,7 +21,6 @@ railway-rockfall-detection/
 │   └── sqlite-dll-win-x64-3510200/ # SQLite DLL文件
 ├── .gitignore
 ├── LICENSE
-├── README.en.md
 └── README.md
 ```
 

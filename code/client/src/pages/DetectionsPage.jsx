@@ -268,14 +268,33 @@ const DetectionsPage = () => {
           <div className="bg-white rounded-lg shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6 border-b border-gray-200 flex justify-between items-center">
               <h2 className="text-xl font-bold text-gray-800">检测事件详情</h2>
-              <button
-                onClick={closeDetailModal}
-                className="text-gray-400 hover:text-gray-600"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
+              <div className="flex items-center space-x-4">
+                {/* 处理选项 - 放在顶端 */}
+                {currentDetection && currentDetection.status === 'active' && (
+                  <div className="flex space-x-2">
+                    <button
+                      onClick={cancelAlarm}
+                      className="px-3 py-1 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-md font-medium text-sm"
+                    >
+                      取消报警
+                    </button>
+                    <button
+                      onClick={triggerAlarm}
+                      className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white rounded-md font-medium text-sm"
+                    >
+                      触发现场警报
+                    </button>
+                  </div>
+                )}
+                <button
+                  onClick={closeDetailModal}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
             </div>
             
             {detailLoading ? (
@@ -286,10 +305,6 @@ const DetectionsPage = () => {
               <div className="p-6 space-y-6">
                 {/* 基本信息 */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <h3 className="text-sm font-medium text-gray-500">事件ID</h3>
-                    <p className="text-gray-900">{currentDetection.event_id}</p>
-                  </div>
                   <div className="space-y-2">
                     <h3 className="text-sm font-medium text-gray-500">设备</h3>
                     <p className="text-gray-900">{currentDetection.device_name || '未知设备'}</p>
@@ -308,18 +323,20 @@ const DetectionsPage = () => {
                       {currentDetection.severity >= 3 ? '高' : '中'}
                     </span>
                   </div>
-                  <div className="space-y-2">
+                </div>
+                
+                {/* 状态和描述 */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-2 md:col-span-1">
                     <h3 className="text-sm font-medium text-gray-500">状态</h3>
                     <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded ${currentDetection.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
                       {currentDetection.status === 'active' ? '活跃' : '已处理'}
                     </span>
                   </div>
-                </div>
-                
-                {/* 详细描述 */}
-                <div className="space-y-2">
-                  <h3 className="text-sm font-medium text-gray-500">描述</h3>
-                  <p className="text-gray-900">{currentDetection.description || '无描述'}</p>
+                  <div className="space-y-2 md:col-span-2">
+                    <h3 className="text-sm font-medium text-gray-500">描述</h3>
+                    <p className="text-gray-900">{currentDetection.description || '无描述'}</p>
+                  </div>
                 </div>
                 
                 {/* 现场图片 */}
@@ -344,23 +361,7 @@ const DetectionsPage = () => {
                   </div>
                 )}
                 
-                {/* 处理选项 */}
-                {currentDetection.status === 'active' && (
-                  <div className="flex space-x-4 pt-4 border-t border-gray-200">
-                    <button
-                      onClick={cancelAlarm}
-                      className="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-md font-medium"
-                    >
-                      取消报警
-                    </button>
-                    <button
-                      onClick={triggerAlarm}
-                      className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-md font-medium"
-                    >
-                      触发现场警报
-                    </button>
-                  </div>
-                )}
+
               </div>
             ) : (
               <div className="p-6 text-center">

@@ -113,13 +113,43 @@ class Device {
     }
   }
 
-  // 获取所有设备
+  // 获取所有设备，并检查设备状态
   static async getAll() {
     try {
       console.log('Getting all devices...');
       const devices = await db.all('SELECT * FROM devices');
       console.log('Devices found:', devices.length);
       console.log('First device:', devices[0]);
+      
+      // 检查设备是否离线
+      const offlineDevices = [];
+      for (const device of devices) {
+        if (device.last_heartbeat) {
+          const lastHeartbeat = new Date(device.last_heartbeat);
+          const now = new Date();
+          const timeDiff = now - lastHeartbeat;
+          const minutesDiff = timeDiff / (1000 * 60);
+          
+          // 如果设备超过100秒没有发送心跳，将其状态更新为离线
+          if (minutesDiff > (100/60) && device.status === 'online') {
+            offlineDevices.push(device.device_id);
+            await db.run(`UPDATE devices SET status = 'offline' WHERE device_id = ${device.device_id}`);
+            console.log(`Device ${device.device_id} marked as offline`);
+          }
+        } else if (device.status === 'online') {
+          // 如果设备没有心跳记录，但状态是在线，将其状态更新为离线
+          offlineDevices.push(device.device_id);
+          await db.run(`UPDATE devices SET status = 'offline' WHERE device_id = ${device.device_id}`);
+          console.log(`Device ${device.device_id} marked as offline (no heartbeat)`);
+        }
+      }
+      
+      // 如果有设备被标记为离线，重新获取设备列表
+      if (offlineDevices.length > 0) {
+        console.log('Regetting devices after marking offline');
+        return await db.all('SELECT * FROM devices');
+      }
+      
       return devices;
     } catch (error) {
       console.error('Error getting all devices:', error);
@@ -127,10 +157,36 @@ class Device {
     }
   }
 
-  // 根据ID获取设备
+  // 根据ID获取设备，并检查设备状态
   static async getById(id) {
     try {
-      return await db.get(`SELECT * FROM devices WHERE device_id = ${id}`);
+      const device = await db.get(`SELECT * FROM devices WHERE device_id = ${id}`);
+      
+      // 检查设备是否离线
+      if (device) {
+        if (device.last_heartbeat) {
+          const lastHeartbeat = new Date(device.last_heartbeat);
+          const now = new Date();
+          const timeDiff = now - lastHeartbeat;
+          const minutesDiff = timeDiff / (1000 * 60);
+          
+          // 如果设备超过100秒没有发送心跳，将其状态更新为离线
+          if (minutesDiff > (100/60) && device.status === 'online') {
+            await db.run(`UPDATE devices SET status = 'offline' WHERE device_id = ${id}`);
+            console.log(`Device ${id} marked as offline`);
+            // 重新获取设备信息
+            return await db.get(`SELECT * FROM devices WHERE device_id = ${id}`);
+          }
+        } else if (device.status === 'online') {
+          // 如果设备没有心跳记录，但状态是在线，将其状态更新为离线
+          await db.run(`UPDATE devices SET status = 'offline' WHERE device_id = ${id}`);
+          console.log(`Device ${id} marked as offline (no heartbeat)`);
+          // 重新获取设备信息
+          return await db.get(`SELECT * FROM devices WHERE device_id = ${id}`);
+        }
+      }
+      
+      return device;
     } catch (error) {
       console.error('Error getting device by ID:', error);
       throw error;

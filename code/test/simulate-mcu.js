@@ -337,8 +337,13 @@ async function simulateMCU() {
   // 更新检测事件的image_path
   await updateDetectionImagePath();
   
-  // 获取命令（长轮询）
-  await getCommands();
+  // 持续获取命令（长轮询）
+  console.log('开始持续获取命令...');
+  while (true) {
+    await getCommands();
+    // 等待1秒后再次获取命令
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
   
   console.log('\nMCU设备模拟完成！');
   console.log('以下是模拟结果：');

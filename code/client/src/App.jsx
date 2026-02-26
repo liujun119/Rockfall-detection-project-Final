@@ -11,7 +11,7 @@ import WebSocketService from './services/WebSocketService';
 
 // 受保护的路由组件
 const ProtectedRoute = ({ children }) => {
-  const { isAuthenticated } = useSelector(state => state.user);
+  const { isAuthenticated, token } = useSelector(state => state.user);
   
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
@@ -21,14 +21,6 @@ const ProtectedRoute = ({ children }) => {
 };
 
 const AppContent = () => {
-  // 初始化WebSocket连接
-  useEffect(() => {
-    WebSocketService.connect();
-    
-    return () => {
-      WebSocketService.disconnect();
-    };
-  }, []);
 
   return (
     <Router>
@@ -47,6 +39,15 @@ const AppContent = () => {
 };
 
 const App = () => {
+  // 初始化WebSocket连接
+  useEffect(() => {
+    WebSocketService.connect();
+    
+    return () => {
+      WebSocketService.disconnect();
+    };
+  }, []);
+
   return (
     <Provider store={store}>
       <AppContent />

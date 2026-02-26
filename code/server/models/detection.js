@@ -21,6 +21,31 @@ class Detection {
       ]);
       console.log('Create detection result:', result);
       console.log('Last insert row ID:', result.lastInsertRowid);
+      
+      // 延迟导入io以避免循环依赖
+      const { io } = require('../app');
+      
+      // 获取设备信息
+      const Device = require('./device');
+      const device = await Device.getById(detectionData.device_id);
+      
+      // 构建检测事件数据
+      const detection = {
+        event_id: result.lastInsertRowid,
+        device_id: detectionData.device_id,
+        severity: detectionData.severity,
+        description: detectionData.description,
+        image_path: detectionData.image_path,
+        event_time: detectionData.event_time || new Date().toISOString(),
+        status: detectionData.status || 'active',
+        device_name: device ? device.device_name : '未知设备',
+        location: device ? Device.getLocationString(device) : '未知位置'
+      };
+      
+      // 发送WebSocket事件
+      io.emit('detection_created', detection);
+      console.log('WebSocket event emitted: detection_created', detection);
+      
       return { event_id: result.lastInsertRowid };
     } catch (error) {
       console.error('Error creating detection:', error);

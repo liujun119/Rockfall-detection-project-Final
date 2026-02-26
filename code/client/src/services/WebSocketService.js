@@ -9,31 +9,58 @@ class WebSocketService {
   // 连接到WebSocket服务器
   connect() {
     if (!this.socket) {
-      this.socket = io('http://localhost:8000', {
-        transports: ['websocket']
-      });
+      try {
+        this.socket = io('http://localhost:8000', {
+          transports: ['websocket'],
+          reconnection: true,
+          reconnectionAttempts: 5,
+          reconnectionDelay: 1000
+        });
 
-      this.socket.on('connect', () => {
-        console.log('WebSocket连接成功');
-      });
+        this.socket.on('connect', () => {
+          // 重新注册之前添加的监听器
+          for (const event in this.listeners) {
+            if (this.listeners.hasOwnProperty(event)) {
+              const callbacks = this.listeners[event];
+              callbacks.forEach(callback => {
+                this.socket.on(event, callback);
+              });
+            }
+          }
+        });
 
-      this.socket.on('disconnect', () => {
-        console.log('WebSocket连接断开');
-      });
+        this.socket.on('disconnect', (reason) => {
+        });
 
-      this.socket.on('error', (error) => {
-        console.error('WebSocket错误:', error);
-      });
+        this.socket.on('error', (error) => {
+        });
 
-      // 监听设备状态更新
-      this.socket.on('device_status_updated', (data) => {
-        this.emit('device_status_updated', data);
-      });
+        this.socket.on('connect_error', (error) => {
+        });
 
-      // 监听新的检测事件
-      this.socket.on('detection_created', (data) => {
-        this.emit('detection_created', data);
-      });
+        this.socket.on('reconnect', (attemptNumber) => {
+          // 重新注册之前添加的监听器
+          for (const event in this.listeners) {
+            if (this.listeners.hasOwnProperty(event)) {
+              const callbacks = this.listeners[event];
+              callbacks.forEach(callback => {
+                this.socket.on(event, callback);
+              });
+            }
+          }
+        });
+
+        this.socket.on('reconnect_error', (error) => {
+        });
+
+        this.socket.on('reconnect_failed', () => {
+        });
+
+        // 监听detection_created事件
+        this.socket.on('detection_created', (data) => {
+        });
+      } catch (error) {
+      }
     }
   }
 

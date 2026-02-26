@@ -24,6 +24,7 @@ class Command {
       
       return { command_id: result.lastInsertRowid };
     } catch (error) {
+      console.error('创建命令失败:', error);
       throw error;
     }
   }

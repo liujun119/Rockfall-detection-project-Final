@@ -74,17 +74,26 @@ io.on('connection', (socket) => {
   
   // 监听设备状态更新
   socket.on('device_status_update', (data) => {
+    console.log('收到设备状态更新:', data);
     io.emit('device_status_updated', data);
   });
   
   // 监听新的检测事件
   socket.on('new_detection', (data) => {
+    console.log('收到新的检测事件:', data);
     io.emit('detection_created', data);
   });
   
   // 监听命令状态更新
   socket.on('command_status_update', (data) => {
+    console.log('收到命令状态更新:', data);
     io.emit('command_status_updated', data);
+  });
+  
+  // 监听测试事件
+  socket.on('test', (data) => {
+    console.log('收到测试事件:', data);
+    socket.emit('test', { message: 'Hello from server' });
   });
   
   // 断开连接

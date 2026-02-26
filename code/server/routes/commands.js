@@ -30,6 +30,7 @@ router.post('/', authenticateToken, async (req, res) => {
     const result = await Command.create(req.body);
     res.json({ success: true, command_id: result.command_id });
   } catch (error) {
+    console.error('发送命令失败:', error);
     res.status(500).json({ success: false, message: '发送命令失败' });
   }
 });

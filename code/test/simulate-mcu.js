@@ -240,6 +240,63 @@ async function updateDetectionImagePath() {
   }
 }
 
+// 发送心跳
+async function sendHeartbeat() {
+  try {
+    console.log('开始发送心跳...');
+    console.log('Device ID:', deviceId);
+    console.log('Device Token:', deviceToken);
+    
+    const heartbeatResponse = await axios.post(`${API_BASE_URL}/mcu/devices/${deviceId}/heartbeat`, {
+      status: 'online'
+    }, {
+      headers: {
+        Authorization: `Bearer ${deviceToken}`,
+        'Content-Type': 'application/x-www-form-urlencoded'
+      }
+    });
+    
+    console.log('发送心跳响应:', heartbeatResponse.data);
+    console.log('发送心跳成功');
+    return true;
+  } catch (error) {
+    console.error('发送心跳过程中出现错误:', error.message);
+    if (error.response) {
+      console.error('错误响应状态码:', error.response.status);
+      console.error('错误响应数据:', error.response.data);
+    }
+    return false;
+  }
+}
+
+// 获取命令（长轮询）
+async function getCommands() {
+  try {
+    console.log('开始获取命令（长轮询）...');
+    console.log('Device ID:', deviceId);
+    console.log('Device Token:', deviceToken);
+    
+    // 设置超时时间为35秒，比服务器端的30秒超时多5秒
+    const commandResponse = await axios.get(`${API_BASE_URL}/mcu/devices/${deviceId}/commands`, {
+      headers: {
+        Authorization: `Bearer ${deviceToken}`
+      },
+      timeout: 35000
+    });
+    
+    console.log('获取命令响应:', commandResponse.data);
+    console.log('获取命令成功');
+    return true;
+  } catch (error) {
+    console.error('获取命令过程中出现错误:', error.message);
+    if (error.response) {
+      console.error('错误响应状态码:', error.response.status);
+      console.error('错误响应数据:', error.response.data);
+    }
+    return false;
+  }
+}
+
 // 模拟MCU设备的行为
 async function simulateMCU() {
   console.log('开始模拟MCU设备...');
@@ -262,6 +319,9 @@ async function simulateMCU() {
     return;
   }
   
+  // 发送心跳
+  await sendHeartbeat();
+  
   // 发送检测结果（报警）
   const alarmSuccess = await sendAlarm();
   if (!alarmSuccess) {
@@ -276,6 +336,9 @@ async function simulateMCU() {
   
   // 更新检测事件的image_path
   await updateDetectionImagePath();
+  
+  // 获取命令（长轮询）
+  await getCommands();
   
   console.log('\nMCU设备模拟完成！');
   console.log('以下是模拟结果：');

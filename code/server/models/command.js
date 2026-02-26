@@ -11,6 +11,17 @@ class Command {
         commandData.command_type,
         commandData.command_data
       ]);
+      
+      // 延迟导入io以避免循环依赖
+      const { io } = require('../app');
+      
+      // 创建成功后，触发新命令事件
+      const newCommand = {
+        command_id: result.lastInsertRowid,
+        ...commandData
+      };
+      io.emit('new_command', newCommand);
+      
       return { command_id: result.lastInsertRowid };
     } catch (error) {
       throw error;

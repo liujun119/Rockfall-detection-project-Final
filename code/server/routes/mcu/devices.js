@@ -115,7 +115,7 @@ router.post('/:id/heartbeat', authenticateToken, async (req, res) => {
  * @openapi
  * /api/mcu/devices/{id}/commands:
  *   get:
- *     summary: 获取设备的待执行命令
+ *     summary: 获取设备的待执行命令（长轮询）
  *     tags: [MCU设备]
  *     security:
  *       - bearerAuth: []
@@ -131,21 +131,60 @@ router.post('/:id/heartbeat', authenticateToken, async (req, res) => {
 router.get('/:id/commands', authenticateToken, async (req, res) => {
   try {
     const deviceId = parseInt(req.params.id);
+    const timeout = 30000; // 30秒超时
     
-    const commands = await Command.getPendingByDeviceId(deviceId);
+    // 检查是否有待处理命令
+    let commands = await Command.getPendingByDeviceId(deviceId);
     
-    // 生成命令字符串
-    const commandStrings = commands.map(cmd => {
-      return cmd.command_data ? `${cmd.command_type}|${cmd.command_data}` : cmd.command_type;
-    });
-    
-    // 更新命令状态为已发送
-    for (const cmd of commands) {
-      await Command.markAsSent(cmd.command_id);
+    if (commands.length > 0) {
+      // 有命令，立即返回
+      const commandStrings = commands.map(cmd => {
+        return cmd.command_data ? `${cmd.command_type}|${cmd.command_data}` : cmd.command_type;
+      });
+      
+      // 更新命令状态为已发送
+      for (const cmd of commands) {
+        await Command.markAsSent(cmd.command_id);
+      }
+      
+      res.send(commandStrings.join('\n'));
+    } else {
+      // 没有命令，设置超时并等待新命令
+      const timeoutId = setTimeout(() => {
+        res.send(''); // 超时返回空字符串
+      }, timeout);
+      
+      // 监听新命令事件
+      const commandListener = async (newCommand) => {
+        if (newCommand.device_id === deviceId) {
+          clearTimeout(timeoutId);
+          
+          // 再次检查所有待处理命令
+          const allCommands = await Command.getPendingByDeviceId(deviceId);
+          
+          const commandStrings = allCommands.map(cmd => {
+            return cmd.command_data ? `${cmd.command_type}|${cmd.command_data}` : cmd.command_type;
+          });
+          
+          // 更新命令状态为已发送
+          for (const cmd of allCommands) {
+            await Command.markAsSent(cmd.command_id);
+          }
+          
+          res.send(commandStrings.join('\n'));
+        }
+      };
+      
+      // 注册事件监听器
+      const { io } = require('../../app');
+      io.on('new_command', commandListener);
+      
+      // 连接关闭时清理
+      req.on('close', () => {
+        clearTimeout(timeoutId);
+        io.off('new_command', commandListener);
+      });
     }
-    
-    // 返回文本格式响应
-    res.send(commandStrings.join('\n'));
   } catch (error) {
     console.error('获取命令失败:', error);
     res.status(500).send('获取命令失败');

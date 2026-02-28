@@ -14,6 +14,7 @@ railway-rockfall-detection/
 ├── code/             # 代码目录
 │   ├── server/       # Node.js服务器代码
 │   └── client/       # React客户端代码
+│   └── MCU/          # MCU端代码
 ├── doc/              # 文档目录
 │   ├── design.md     # 设计文档
 │   └── requirement.md # 需求文档

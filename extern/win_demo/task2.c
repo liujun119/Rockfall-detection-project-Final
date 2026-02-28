@@ -56,12 +56,9 @@ static uint8_t CalcCRC(uint8_t *data, uint16_t len)
 
 void ParseData( uint8_t *data, uint32_t length )
 {
-    printf( "Task 2: 开始解析数据，长度=%d\n", length );
-    
     /* Check minimum packet length */
-    if( length < 42 ) /* 1(起始符) + 1(VerLen) + 2(转速) + 2(起始角度) + 12*3(数据) + 2(结束角度) + 2(时间戳) + 1(CRC) */
+    if( length < 42 ) /* 1(start byte) + 1(VerLen) + 2(speed) + 2(start angle) + 12*3(data) + 2(end angle) + 2(timestamp) + 1(CRC) */
     {
-        printf( "解析数据: 数据包长度不足，需要至少42字节，实际=%d\n", length );
         return;
     }
 
@@ -69,9 +66,8 @@ void ParseData( uint8_t *data, uint32_t length )
     uint32_t startIndex = 0;
     while( startIndex < length - 41 )
     {
-        if( data[startIndex] == 0x54 ) /* 起始符 */
+        if( data[startIndex] == 0x54 ) /* Start byte */
         {
-            printf( "解析数据: 找到起始符0x54 at index=%d\n", startIndex );
             break;
         }
         startIndex++;
@@ -79,42 +75,40 @@ void ParseData( uint8_t *data, uint32_t length )
 
     if( startIndex >= length - 41 )
     {
-        printf( "解析数据: 未找到起始符\n" );
         return;
     }
 
     /* Parse packet header */
-    uint16_t speed = (data[startIndex+3] << 8) | data[startIndex+2]; /* 雷达转速 */
-    uint16_t startAngle = (data[startIndex+5] << 8) | data[startIndex+4]; /* 起始角度 */
-    uint16_t endAngle = (data[startIndex+40] << 8) | data[startIndex+39]; /* 结束角度 */
-
-    printf( "解析数据: 雷达转速=%.2f度/秒, 起始角度=%.2f度, 结束角度=%.2f度\n", 
-            speed * 0.01, startAngle * 0.01, endAngle * 0.01 );
+    uint16_t speed = (data[startIndex+3] << 8) | data[startIndex+2]; /* Radar speed */
+    uint16_t startAngle = (data[startIndex+5] << 8) | data[startIndex+4]; /* Start angle */
+    uint16_t endAngle = (data[startIndex+40] << 8) | data[startIndex+39]; /* End angle */
 
     /* Calculate angle step */
     float angleStep = 0;
-    uint8_t pointCount = 12; /* 固定为12个点 */
+    uint8_t pointCount = 12; /* Fixed to 12 points */
     if( pointCount > 1 )
     {
         int32_t angleDiff = (int32_t)endAngle - (int32_t)startAngle;
         if( angleDiff < 0 )
         {
-            angleDiff += 36000; /* 处理角度环绕 */
+            angleDiff += 36000; /* Handle angle wrap-around */
         }
         angleStep = (float)angleDiff / (pointCount - 1);
     }
 
-    /* Parse measurement points */
-    printf( "解析数据: 开始解析测量点\n" );
+    /* Parse measurement points and build string */
+    char buffer[1024] = {0};
+    int offset = 0;
+    
     for( uint8_t i = 0; i < pointCount; i++ )
     {
         uint32_t dataIndex = startIndex + 6 + i * 3;
         if( dataIndex + 2 < length )
         {
-            uint16_t distance = (data[dataIndex + 1] << 8) | data[dataIndex]; /* 距离 */
-            uint8_t intensity = data[dataIndex + 2]; /* 强度 */
-            float angle = startAngle * 0.01 + angleStep * i; /* 角度 */
-            /* 确保角度在0-360度范围内 */
+            uint16_t distance = (data[dataIndex + 1] << 8) | data[dataIndex]; /* Distance */
+            uint8_t intensity = data[dataIndex + 2]; /* Intensity */
+            float angle = startAngle * 0.01 + angleStep * i; /* Angle */
+            /* Ensure angle is within 0-360 degrees range */
             while( angle >= 360.0 )
             {
                 angle -= 360.0;
@@ -124,30 +118,29 @@ void ParseData( uint8_t *data, uint32_t length )
                 angle += 360.0;
             }
             
-            printf( "测量点 %d: 角度=%.2f度, 距离=%dmm, 强度=%d\n", i+1, angle, distance, intensity );
+            /* Add measurement point to buffer */
+            if( i > 0 )
+            {
+                offset += snprintf( buffer + offset, sizeof(buffer) - offset, "\n" );
+            }
+            offset += snprintf( buffer + offset, sizeof(buffer) - offset, "%.2f,%d,%d", angle, distance, intensity );
         }
     }
-    printf( "解析数据: 解析完成\n" );
+    
+    /* Print all measurement points at once */
+    printf( "%s\n", buffer );
 }
 
 void vTask2( void *pvParameters )
 {
-    printf( "Task 2: 开始运行\n" );
-
     for( ; ; )
     {
         /* Wait for notification from Task 1 */
-        printf( "Task 2: 等待通知...\n" );
         ulTaskNotifyTake( pdTRUE, portMAX_DELAY );
-        printf( "Task 2: 收到通知\n" );
 
         /* Process data */
-        printf( "Task 2: 处理数据...\n" );
-        
-        /* Parse data */
         if( g_bufferIndex > 0 )
         {
-            printf( "Task 2: 解析数据，长度=%d\n", g_bufferIndex );
             ParseData( (uint8_t*)g_rxBuffer, g_bufferIndex );
         }
         
@@ -156,8 +149,5 @@ void vTask2( void *pvParameters )
         
         /* Clear processing flag */
         g_isProcessing = 0;
-        
-        /* Print simple message */
-        printf( "Task 2: 数据处理完成\n" );
     }
 }

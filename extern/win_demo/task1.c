@@ -88,7 +88,6 @@ void vTask1( void *pvParameters )
     }
 
     ConfigureSerialPort( hSerial );
-    printf( "Task 1: Serial port configured successfully\n" );
 
     DWORD bytesRead;
     uint8_t rxByte;
@@ -104,12 +103,6 @@ void vTask1( void *pvParameters )
             {
                 g_rxBuffer[g_bufferIndex++] = rxByte;
                 
-                /* Debug: print every 100 bytes or when start byte is found */
-                if( rxByte == 0x54 )
-                {
-                    printf( "Task 1: Found start byte 0x54 at index %d\n", g_bufferIndex-1 );
-                }
-                
                 /* Check for packet completion */
                 if( g_bufferIndex >= 42 ) /* Minimum packet size */
                 {
@@ -117,7 +110,6 @@ void vTask1( void *pvParameters )
                     uint32_t packetStart = g_bufferIndex - 42;
                     if( g_rxBuffer[packetStart] == 0x54 ) /* Start byte */
                     {
-                        printf( "Task 1: Complete packet found, notifying Task 2\n" );
                         /* Set processing flag */
                         g_isProcessing = 1;
                         /* Notify Task 2 */
@@ -128,13 +120,8 @@ void vTask1( void *pvParameters )
                     }
                 }
             }
-            else if( g_isProcessing )
+            else if( g_bufferIndex >= MAX_BUFFER_SIZE )
             {
-                printf( "Task 1: Task 2 is processing, skipping data\n" );
-            }
-            else
-            {
-                printf( "Task 1: Buffer full, resetting\n" );
                 g_bufferIndex = 0;
             }
             LeaveCriticalSection( &g_csBuffer );

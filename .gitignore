@@ -47,6 +47,10 @@ Desktop.ini
 tmp/
 temp/
 
+# visual studio 文件
+debug/
+.vs/
+
 # 构建工具
 .npm/
 yarn-debug.log*
@@ -63,4 +67,4 @@ coverage/
 *.tsbuildinfo
 
 # 外部依赖
-extern/
+extern/sdk_ldrobotsensorteam_stl_v3.0.5_stable_20230203-18-10/

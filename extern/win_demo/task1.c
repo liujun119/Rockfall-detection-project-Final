@@ -2,9 +2,11 @@
 #include "task1.h"
 
 /* External variables */
-extern volatile uint8_t g_rxBuffer[];
-extern volatile uint32_t g_bufferIndex;
-extern volatile uint8_t g_isProcessing;
+extern volatile uint8_t g_rxBuffer1[];
+extern volatile uint8_t g_rxBuffer2[];
+extern volatile uint32_t g_buffer1Index;
+extern volatile uint32_t g_buffer2Index;
+extern volatile uint8_t g_currentBuffer;
 extern TaskHandle_t xTask2Handle;
 extern CRITICAL_SECTION g_csBuffer;
 
@@ -18,7 +20,7 @@ HANDLE OpenSerialPort( const char *portName )
                                  0,
                                  NULL,
                                  OPEN_EXISTING,
-                                 FILE_ATTRIBUTE_NORMAL,
+                                 FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OVERLAPPED,
                                  NULL );
 
     if( hSerial == INVALID_HANDLE_VALUE )
@@ -75,6 +77,37 @@ void CloseSerialPort( HANDLE hSerial )
     }
 }
 
+/* Process received byte and check for packet completion */
+static void ProcessRxByte( uint8_t rxByte, volatile uint8_t *buffer, volatile uint32_t *bufferIndex, volatile uint8_t *currentBuffer, uint8_t bufferNumber )
+{
+    if( *bufferIndex < MAX_BUFFER_SIZE )
+    {
+        buffer[(*bufferIndex)++] = rxByte;
+        
+        /* Check for packet completion */
+        if( *bufferIndex >= 42 ) /* Minimum packet size */
+        {
+            /* Check if we have a complete packet */
+            uint32_t packetStart = *bufferIndex - 42;
+            if( buffer[packetStart] == 0x54 ) /* Start byte */
+            {
+                /* Switch to the other buffer */
+                *currentBuffer = (bufferNumber == 1) ? 1 : 0;
+                /* Notify Task 2 to process this buffer */
+                if( xTask2Handle != NULL )
+                {
+                    xTaskNotify( xTask2Handle, bufferNumber, eSetValueWithOverwrite );
+                }
+            }
+        }
+    }
+    else
+    {
+        /* Buffer full, reset */
+        *bufferIndex = 0;
+    }
+}
+
 void vTask1( void *pvParameters )
 {
     HANDLE hSerial = OpenSerialPort( COM_PORT );
@@ -91,39 +124,52 @@ void vTask1( void *pvParameters )
 
     DWORD bytesRead;
     uint8_t rxByte;
+    OVERLAPPED overlapped = { 0 };
+    overlapped.hEvent = CreateEvent( NULL, TRUE, FALSE, NULL );
 
     for( ; ; )
     {
         /* Read one byte at a time */
-        if( ReadFile( hSerial, &rxByte, 1, &bytesRead, NULL ) && bytesRead > 0 )
+        if( ReadFile( hSerial, &rxByte, 1, &bytesRead, &overlapped ) )
         {
-            /* Check if Task 2 is processing data */
+            /* Read completed immediately */
+        }
+        else
+        {
+            if( GetLastError() != ERROR_IO_PENDING )
+            {
+                /* Error occurred */
+                vTaskDelay( pdMS_TO_TICKS( 1UL ) );
+                continue;
+            }
+            
+            /* Wait for read to complete */
+            if( WaitForSingleObject( overlapped.hEvent, 10 ) == WAIT_OBJECT_0 )
+            {
+                GetOverlappedResult( hSerial, &overlapped, &bytesRead, FALSE );
+            }
+            else
+            {
+                /* Read timed out */
+                vTaskDelay( pdMS_TO_TICKS( 1UL ) );
+                continue;
+            }
+        }
+        
+        if( bytesRead > 0 )
+        {
             EnterCriticalSection( &g_csBuffer );
-            if( !g_isProcessing && g_bufferIndex < MAX_BUFFER_SIZE )
+            
+            /* Write to current buffer */
+            if( g_currentBuffer == 0 )
             {
-                g_rxBuffer[g_bufferIndex++] = rxByte;
-                
-                /* Check for packet completion */
-                if( g_bufferIndex >= 42 ) /* Minimum packet size */
-                {
-                    /* Check if we have a complete packet */
-                    uint32_t packetStart = g_bufferIndex - 42;
-                    if( g_rxBuffer[packetStart] == 0x54 ) /* Start byte */
-                    {
-                        /* Set processing flag */
-                        g_isProcessing = 1;
-                        /* Notify Task 2 */
-                        if( xTask2Handle != NULL )
-                        {
-                            xTaskNotify( xTask2Handle, 0, eNoAction );
-                        }
-                    }
-                }
+                ProcessRxByte( rxByte, (uint8_t*)g_rxBuffer1, &g_buffer1Index, &g_currentBuffer, 1 );
             }
-            else if( g_bufferIndex >= MAX_BUFFER_SIZE )
+            else
             {
-                g_bufferIndex = 0;
+                ProcessRxByte( rxByte, (uint8_t*)g_rxBuffer2, &g_buffer2Index, &g_currentBuffer, 2 );
             }
+            
             LeaveCriticalSection( &g_csBuffer );
         }
         

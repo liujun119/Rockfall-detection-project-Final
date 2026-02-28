@@ -23,9 +23,11 @@
 #define MAX_BUFFER_SIZE 4096
 
 /* Global variables */
-volatile uint8_t g_rxBuffer[MAX_BUFFER_SIZE];
-volatile uint32_t g_bufferIndex = 0;
-volatile uint8_t g_isProcessing = 0; /* 0: not processing, 1: processing */
+volatile uint8_t g_rxBuffer1[MAX_BUFFER_SIZE];
+volatile uint8_t g_rxBuffer2[MAX_BUFFER_SIZE];
+volatile uint32_t g_buffer1Index = 0;
+volatile uint32_t g_buffer2Index = 0;
+volatile uint8_t g_currentBuffer = 0; /* 0: using buffer 1, 1: using buffer 2 */
 TaskHandle_t xTask2Handle = NULL;
 CRITICAL_SECTION g_csBuffer;
 

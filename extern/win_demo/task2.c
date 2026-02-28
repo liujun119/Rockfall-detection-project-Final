@@ -2,9 +2,10 @@
 #include "task2.h"
 
 /* External variables */
-extern volatile uint8_t g_rxBuffer[];
-extern volatile uint32_t g_bufferIndex;
-extern volatile uint8_t g_isProcessing;
+extern volatile uint8_t g_rxBuffer1[];
+extern volatile uint8_t g_rxBuffer2[];
+extern volatile uint32_t g_buffer1Index;
+extern volatile uint32_t g_buffer2Index;
 
 /* CRC lookup table */
 static const uint8_t CrcTable[256] = {
@@ -56,27 +57,7 @@ static uint8_t CalcCRC(uint8_t *data, uint16_t len)
 
 void ParseData( uint8_t *data, uint32_t length )
 {
-    /* Check minimum packet length */
-    if( length < 42 ) /* 1(start byte) + 1(VerLen) + 2(speed) + 2(start angle) + 12*3(data) + 2(end angle) + 2(timestamp) + 1(CRC) */
-    {
-        return;
-    }
-
-    /* Find start of packet */
     uint32_t startIndex = 0;
-    while( startIndex < length - 41 )
-    {
-        if( data[startIndex] == 0x54 ) /* Start byte */
-        {
-            break;
-        }
-        startIndex++;
-    }
-
-    if( startIndex >= length - 41 )
-    {
-        return;
-    }
 
     /* Parse packet header */
     uint16_t speed = (data[startIndex+3] << 8) | data[startIndex+2]; /* Radar speed */
@@ -121,7 +102,7 @@ void ParseData( uint8_t *data, uint32_t length )
             /* Add measurement point to buffer */
             if( i > 0 )
             {
-                offset += snprintf( buffer + offset, sizeof(buffer) - offset, "\n" );
+                offset += snprintf( buffer + offset, sizeof(buffer) - offset, ";" );
             }
             offset += snprintf( buffer + offset, sizeof(buffer) - offset, "%.2f,%d,%d", angle, distance, intensity );
         }
@@ -136,18 +117,27 @@ void vTask2( void *pvParameters )
     for( ; ; )
     {
         /* Wait for notification from Task 1 */
-        ulTaskNotifyTake( pdTRUE, portMAX_DELAY );
+        uint32_t notificationValue = 0;
+        xTaskNotifyWait( 0, ULONG_MAX, &notificationValue, portMAX_DELAY );
 
-        /* Process data */
-        if( g_bufferIndex > 0 )
+        /* Process data based on notification value */
+        if( notificationValue == 1 ) /* Process buffer 1 */
         {
-            ParseData( (uint8_t*)g_rxBuffer, g_bufferIndex );
+            if( g_buffer1Index > 0 )
+            {
+                ParseData( (uint8_t*)g_rxBuffer1, g_buffer1Index );
+                /* Clear buffer 1 */
+                g_buffer1Index = 0;
+            }
         }
-        
-        /* Clear global buffer */
-        g_bufferIndex = 0;
-        
-        /* Clear processing flag */
-        g_isProcessing = 0;
+        else if( notificationValue == 2 ) /* Process buffer 2 */
+        {
+            if( g_buffer2Index > 0 )
+            {
+                ParseData( (uint8_t*)g_rxBuffer2, g_buffer2Index );
+                /* Clear buffer 2 */
+                g_buffer2Index = 0;
+            }
+        }
     }
 }

@@ -84,19 +84,28 @@ static void ProcessRxByte( uint8_t rxByte, volatile uint8_t *buffer, volatile ui
     {
         buffer[(*bufferIndex)++] = rxByte;
         
-        /* Check for packet completion */
+        /* Check if we have enough data to process */
         if( *bufferIndex >= 42 ) /* Minimum packet size */
         {
-            /* Check if we have a complete packet */
-            uint32_t packetStart = *bufferIndex - 42;
-            if( buffer[packetStart] == 0x54 ) /* Start byte */
+            /* Search for start byte 0x54 */
+            for( uint32_t i = 0; i <= *bufferIndex - 42; i++ )
             {
-                /* Switch to the other buffer */
-                *currentBuffer = (bufferNumber == 1) ? 1 : 0;
-                /* Notify Task 2 to process this buffer */
-                if( xTask2Handle != NULL )
+                if( buffer[i] == 0x54 ) /* Start byte found */
                 {
-                    xTaskNotify( xTask2Handle, bufferNumber, eSetValueWithOverwrite );
+                    /* Check VerLen byte (should be 0x2C) */
+                    if( buffer[i + 1] == 0x2C )
+                    {
+                        /* Switch to the other buffer */
+                        *currentBuffer = (bufferNumber == 1) ? 1 : 0;
+                        /* Notify Task 2 to process this buffer */
+                        if( xTask2Handle != NULL )
+                        {
+                            xTaskNotify( xTask2Handle, bufferNumber, eSetValueWithOverwrite );
+                        }
+                        /* Reset buffer index to 0 for next packet */
+                        *bufferIndex = 0;
+                        break;
+                    }
                 }
             }
         }
@@ -121,12 +130,14 @@ void vTask1( void *pvParameters )
     }
 
     ConfigureSerialPort( hSerial );
+    printf( "Task 1: Serial port configured successfully\n" );
 
     DWORD bytesRead;
     uint8_t rxByte;
     OVERLAPPED overlapped = { 0 };
     overlapped.hEvent = CreateEvent( NULL, TRUE, FALSE, NULL );
 
+    uint32_t byteCount = 0;
     for( ; ; )
     {
         /* Read one byte at a time */
@@ -158,6 +169,8 @@ void vTask1( void *pvParameters )
         
         if( bytesRead > 0 )
         {
+            byteCount++;
+            
             EnterCriticalSection( &g_csBuffer );
             
             /* Write to current buffer */

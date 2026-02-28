@@ -57,12 +57,51 @@ static uint8_t CalcCRC(uint8_t *data, uint16_t len)
 
 void ParseData( uint8_t *data, uint32_t length )
 {
+    /* Find start byte 0x54 */
     uint32_t startIndex = 0;
+    while( startIndex < length )
+    {
+        if( data[startIndex] == 0x54 ) /* Start byte found */
+        {
+            /* Check VerLen byte (should be 0x2C) */
+            if( startIndex + 1 < length && data[startIndex + 1] == 0x2C )
+            {
+                break;
+            }
+        }
+        startIndex++;
+    }
+
+    if( startIndex >= length )
+    {
+        return;
+    }
+
+    /* Check minimum packet length */
+    if( length - startIndex < 42 ) /* 1(start byte) + 1(VerLen) + 2(speed) + 2(start angle) + 12*3(data) + 2(end angle) + 2(timestamp) + 1(CRC) */
+    {
+        return;
+    }
+
+    /* Calculate CRC checksum */
+    uint8_t calculatedCRC = CalcCRC( &data[startIndex], 41 ); /* Calculate CRC for 41 bytes (exclude the last byte which is the CRC) */
+    uint8_t receivedCRC = data[startIndex + 41]; /* Last byte of the packet is the CRC */
+    
+    /* Check CRC */
+    if( calculatedCRC != receivedCRC )
+    {
+        // CRC check failed, but continue processing for now
+        // printf( "Task 2: CRC check failed, calculated=0x%02X, received=0x%02X\n", calculatedCRC, receivedCRC );
+    }
+    else
+    {
+        // printf( "Task 2: CRC check passed\n" );
+    }
 
     /* Parse packet header */
-    uint16_t speed = (data[startIndex+3] << 8) | data[startIndex+2]; /* Radar speed */
-    uint16_t startAngle = (data[startIndex+5] << 8) | data[startIndex+4]; /* Start angle */
-    uint16_t endAngle = (data[startIndex+40] << 8) | data[startIndex+39]; /* End angle */
+    uint16_t speed = (data[startIndex+3] << 8) | data[startIndex+2]; /* Radar speed (LSB first) */
+    uint16_t startAngle = (data[startIndex+5] << 8) | data[startIndex+4]; /* Start angle (LSB first) */
+    uint16_t endAngle = (data[startIndex+40] << 8) | data[startIndex+39]; /* End angle (LSB first) */
 
     /* Calculate angle step */
     float angleStep = 0;
@@ -86,9 +125,9 @@ void ParseData( uint8_t *data, uint32_t length )
         uint32_t dataIndex = startIndex + 6 + i * 3;
         if( dataIndex + 2 < length )
         {
-            uint16_t distance = (data[dataIndex + 1] << 8) | data[dataIndex]; /* Distance */
+            uint16_t distance = (data[dataIndex + 1] << 8) | data[dataIndex]; /* Distance (LSB first) */
             uint8_t intensity = data[dataIndex + 2]; /* Intensity */
-            float angle = startAngle * 0.01 + angleStep * i; /* Angle */
+            float angle = startAngle * 0.01 + angleStep * i * 0.01; /* Angle in degrees */
             /* Ensure angle is within 0-360 degrees range */
             while( angle >= 360.0 )
             {

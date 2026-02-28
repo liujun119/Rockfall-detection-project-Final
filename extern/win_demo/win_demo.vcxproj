@@ -75,6 +75,8 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="main.c" />
+    <ClCompile Include="task1.c" />
+    <ClCompile Include="task2.c" />
     <ClCompile Include="..\FreeRTOS-LTS\FreeRTOS\FreeRTOS-Kernel\croutine.c" />
     <ClCompile Include="..\FreeRTOS-LTS\FreeRTOS\FreeRTOS-Kernel\event_groups.c" />
     <ClCompile Include="..\FreeRTOS-LTS\FreeRTOS\FreeRTOS-Kernel\list.c" />

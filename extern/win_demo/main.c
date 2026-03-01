@@ -10,16 +10,19 @@
 /* Task headers */
 #include "task1.h"
 #include "task2.h"
+#include "task_server.h"
 
 #include "lipkg.h"
 
 /* Task priorities. */
-#define mainTASK1_PRIORITY                    ( tskIDLE_PRIORITY + 1 )
-#define mainTASK2_PRIORITY                    ( tskIDLE_PRIORITY + 2 )
+#define mainTASK1_PRIORITY                    ( tskIDLE_PRIORITY + 2 )
+#define mainTASK2_PRIORITY                    ( tskIDLE_PRIORITY + 3)
+#define mainTASK_SERVER_PRIORITY              ( tskIDLE_PRIORITY + 1 )
 
 /* Task stack sizes. */
 #define mainTASK1_STACK_SIZE                  ( configMINIMAL_STACK_SIZE * 2 )
 #define mainTASK2_STACK_SIZE                  ( configMINIMAL_STACK_SIZE * 2 )
+#define mainTASK_SERVER_STACK_SIZE            ( configMINIMAL_STACK_SIZE * 4 )
 
 
 /* Global variables */
@@ -46,6 +49,12 @@ int main( void )
     if( xTaskCreate( vTask2, "Task 2", mainTASK2_STACK_SIZE, NULL, mainTASK2_PRIORITY, &xTask2Handle ) != pdPASS )
     {
         printf( "Error creating Task 2\n" );
+        return 1;
+    }
+
+    if( xTaskCreate( vTaskServer, "Task Server", mainTASK_SERVER_STACK_SIZE, NULL, mainTASK_SERVER_PRIORITY, NULL ) != pdPASS )
+    {
+        printf( "Error creating Task Server\n" );
         return 1;
     }
 

@@ -120,15 +120,21 @@ void vTask1(void* pvParameters)
 {
 	printf("size of LiDARFrameTypeDef: %d = 47\n", sizeof(LiDARFrameTypeDef));
 
-	HANDLE hSerial = OpenSerialPort(COM_PORT);
-	if (hSerial == INVALID_HANDLE_VALUE)
+	HANDLE hSerial;
+	for (; ; )
 	{
-		printf("Task 1: Failed to open serial port\n");
-		for (; ; )
+		hSerial = OpenSerialPort(COM_PORT);
+		if (hSerial == INVALID_HANDLE_VALUE)
 		{
-			vTaskDelay(pdMS_TO_TICKS(1000UL));
+			printf("Task 1: Failed to open serial port\n");
+			vTaskDelay(pdMS_TO_TICKS(5000UL));
+		}
+		else
+		{
+			break;
 		}
 	}
+
 
 	ConfigureSerialPort(hSerial);
 	printf("Task 1: Serial port configured successfully\n");

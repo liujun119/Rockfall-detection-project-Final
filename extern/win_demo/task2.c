@@ -1,10 +1,6 @@
 #include "lipkg.h"
 #include "task2.h"
 
-/* External variables */
-extern volatile uint8_t g_rxBuffer1[];
-extern volatile uint8_t g_rxBuffer2[];
-
 
 void vTask2( void *pvParameters )
 {

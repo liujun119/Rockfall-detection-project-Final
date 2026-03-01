@@ -85,10 +85,10 @@ static void ProcessRxByte( uint8_t rxByte, volatile uint8_t *buffer, volatile ui
         buffer[(*bufferIndex)++] = rxByte;
         
         /* Check if we have enough data to process */
-        if( *bufferIndex >= 42 ) /* Minimum packet size */
+        if( *bufferIndex >= 47 ) /* Minimum packet size */
         {
             /* Search for start byte 0x54 */
-            for( uint32_t i = 0; i <= *bufferIndex - 42; i++ )
+            for( uint32_t i = 0; i <= *bufferIndex - 47; i++ )
             {
                 if( buffer[i] == 0x54 ) /* Start byte found */
                 {

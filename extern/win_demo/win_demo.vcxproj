@@ -74,6 +74,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="lipkg.c" />
     <ClCompile Include="main.c" />
     <ClCompile Include="task1.c" />
     <ClCompile Include="task2.c" />

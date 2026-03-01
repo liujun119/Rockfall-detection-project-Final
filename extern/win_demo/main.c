@@ -11,6 +11,8 @@
 #include "task1.h"
 #include "task2.h"
 
+#include "lipkg.h"
+
 /* Task priorities. */
 #define mainTASK1_PRIORITY                    ( tskIDLE_PRIORITY + 1 )
 #define mainTASK2_PRIORITY                    ( tskIDLE_PRIORITY + 2 )
@@ -19,15 +21,10 @@
 #define mainTASK1_STACK_SIZE                  ( configMINIMAL_STACK_SIZE * 2 )
 #define mainTASK2_STACK_SIZE                  ( configMINIMAL_STACK_SIZE * 2 )
 
-/* Data buffer configuration */
-#define MAX_BUFFER_SIZE 4096
 
 /* Global variables */
-volatile uint8_t g_rxBuffer1[MAX_BUFFER_SIZE];
-volatile uint8_t g_rxBuffer2[MAX_BUFFER_SIZE];
-volatile uint32_t g_buffer1Index = 0;
-volatile uint32_t g_buffer2Index = 0;
-volatile uint8_t g_currentBuffer = 0; /* 0: using buffer 1, 1: using buffer 2 */
+volatile uint8_t g_rxBuffer1[sizeof(LiDARFrameTypeDef)] = { 0 };
+volatile uint8_t g_rxBuffer2[sizeof(LiDARFrameTypeDef)] = { 0 };
 TaskHandle_t xTask2Handle = NULL;
 CRITICAL_SECTION g_csBuffer;
 

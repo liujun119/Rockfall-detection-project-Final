@@ -43,9 +43,9 @@ const DevicesPage = () => {
       railway_direction: '下行线',
       distance_from_reference: 0,
       left_boundary_distance: 5.0,
-      left_boundary_angle: 15.0,
+      left_boundary_angle: 75.1,
       right_boundary_distance: 5.0,
-      right_boundary_angle: -15.0
+      right_boundary_angle: 285.1
     });
     setIsAddModalOpen(true);
   };
@@ -58,9 +58,9 @@ const DevicesPage = () => {
       railway_direction: device.railway_direction || '下行线',
       distance_from_reference: device.distance_from_reference || 0,
       left_boundary_distance: device.left_boundary_distance || 5.0,
-      left_boundary_angle: device.left_boundary_angle || 15.0,
+      left_boundary_angle: device.left_boundary_angle || 75.1,
       right_boundary_distance: device.right_boundary_distance || 5.0,
-      right_boundary_angle: device.right_boundary_angle || -15.0
+      right_boundary_angle: device.right_boundary_angle || 285.1
     });
     setIsEditModalOpen(true);
   };
@@ -300,8 +300,8 @@ const DevicesPage = () => {
                           name="left_boundary_angle"
                           value={formData.left_boundary_angle}
                           onChange={handleFormChange}
-                          min="-90"
-                          max="90"
+                          min="0"
+                          max="360"
                           step="0.1"
                           className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                         />
@@ -335,8 +335,8 @@ const DevicesPage = () => {
                           name="right_boundary_angle"
                           value={formData.right_boundary_angle}
                           onChange={handleFormChange}
-                          min="-90"
-                          max="90"
+                          min="0"
+                          max="360"
                           step="0.1"
                           className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                         />

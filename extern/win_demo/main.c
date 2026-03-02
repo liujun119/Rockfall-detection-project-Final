@@ -10,22 +10,24 @@
 /* Task headers */
 #include "task1.h"
 #include "task2.h"
+#include "task_server.h"
+
+#include "lipkg.h"
 
 /* Task priorities. */
-#define mainTASK1_PRIORITY                    ( tskIDLE_PRIORITY + 1 )
-#define mainTASK2_PRIORITY                    ( tskIDLE_PRIORITY + 2 )
+#define mainTASK1_PRIORITY                    ( tskIDLE_PRIORITY + 2 )
+#define mainTASK2_PRIORITY                    ( tskIDLE_PRIORITY + 3)
+#define mainTASK_SERVER_PRIORITY              ( tskIDLE_PRIORITY + 1 )
 
 /* Task stack sizes. */
 #define mainTASK1_STACK_SIZE                  ( configMINIMAL_STACK_SIZE * 2 )
 #define mainTASK2_STACK_SIZE                  ( configMINIMAL_STACK_SIZE * 2 )
+#define mainTASK_SERVER_STACK_SIZE            ( configMINIMAL_STACK_SIZE * 4 )
 
-/* Data buffer configuration */
-#define MAX_BUFFER_SIZE 4096
 
 /* Global variables */
-volatile uint8_t g_rxBuffer[MAX_BUFFER_SIZE];
-volatile uint32_t g_bufferIndex = 0;
-volatile uint8_t g_isProcessing = 0; /* 0: not processing, 1: processing */
+volatile uint8_t g_rxBuffer1[sizeof(LiDARFrameTypeDef)] = { 0 };
+volatile uint8_t g_rxBuffer2[sizeof(LiDARFrameTypeDef)] = { 0 };
 TaskHandle_t xTask2Handle = NULL;
 CRITICAL_SECTION g_csBuffer;
 
@@ -47,6 +49,12 @@ int main( void )
     if( xTaskCreate( vTask2, "Task 2", mainTASK2_STACK_SIZE, NULL, mainTASK2_PRIORITY, &xTask2Handle ) != pdPASS )
     {
         printf( "Error creating Task 2\n" );
+        return 1;
+    }
+
+    if( xTaskCreate( vTaskServer, "Task Server", mainTASK_SERVER_STACK_SIZE, NULL, mainTASK_SERVER_PRIORITY, NULL ) != pdPASS )
+    {
+        printf( "Error creating Task Server\n" );
         return 1;
     }
 

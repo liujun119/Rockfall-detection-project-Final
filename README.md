@@ -18,7 +18,7 @@ railway-rockfall-detection/
 ├── doc/              # 文档目录
 │   ├── design.md     # 设计文档
 │   └── requirement.md # 需求文档
-├── extern/           # 外部依赖
+├── extern/           
 │   └── 雷达相关的参考库
 │   └── 实验性代码
 ├── .gitignore
@@ -44,7 +44,12 @@ railway-rockfall-detection/
    
    # 检查 npm 版本
    npm -v
-   ```
+   如果执行npm版本的错误如下：
+   无法加载文件 D:\Program Files\Node js\npm.ps1，因为在此系统上禁止运行脚本。有关详细信息，请参阅 https:/go.microsoft.com/fwlink/?LinkID=135170 中的 about_Execution_Policies。
+   请参考下面命令永久更改系统执行策略：
+   1.以管理员身份打开PowerShell
+   2.运行如下命令：
+   Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope LocalMachine
 
 3. **更新 npm（可选）**
    ```bash
@@ -62,18 +67,7 @@ cd code/server
 npm install
 ```
 
-#### 1.2 配置环境
-创建`.env`文件（可选），配置以下环境变量：
-```env
-# 服务器配置
-PORT=8000
-HOST=0.0.0.0
-
-# JWT密钥（生成方式：在服务器目录运行 `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"`，将输出结果作为 JWT_SECRET 的值）
-JWT_SECRET=your-secret-key-here
-```
-
-#### 1.3 启动服务器
+#### 1.2 启动服务器
 ```bash
 # 开发模式
 npm run dev
@@ -81,11 +75,13 @@ npm run dev
 # 生产模式
 npm start
 ```
+执行完npm start成功后，命令行终端窗口不要关闭
 
-服务器默认运行在 `http://localhost:8000`
+API调试窗口如下:
+http://localhost:8000/api-docs
 
 ### 2. 客户端安装
-
+另外新建一个命令行终端窗口：
 #### 2.1 安装依赖
 ```bash
 # 进入客户端目录
@@ -100,11 +96,6 @@ npm install
 # 开发模式
 npm run dev
 
-# 构建生产版本
-npm run build
-
-# 预览生产构建
-npm run preview
 ```
 
 客户端默认运行在 `http://localhost:5173`
@@ -121,6 +112,14 @@ npm run preview
 - **仪表盘**：查看系统状态概览，包括设备状态和最近的检测事件
 - **设备管理**：查看、编辑和删除设备
 - **检测记录**：查看所有检测事件，包括事件详情和处理状态
+
+进入“设备配置”，新增设备，其中需要填写的参数如下：
+-设备名称：本地为MCU的命名
+-上行线/下行线：表示雷达监测的成渝铁路的方向，上行为成都到重庆，下行行为重庆到成都，可以默认
+-里程:表示雷达距离监测铁路起始站的距离，需要根据实际情况填写，单位为米
+-设备参数(雷达姿态标定时测量出的实际参数)，请参照标定说明文档（在共享文件：https://www.kdocs.cn/l/ceOEeF94q274 详细设计方案最后一部分）
+添加设备成功后，会在设备配置页面出现设备相关信息，**请注意**：设备ID和设备PIN码后续将用于MCU和服务器进行通信
+
 
 ### 3. API文档
 服务器提供了完整的API文档，可通过以下地址访问：

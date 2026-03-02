@@ -19,7 +19,8 @@ railway-rockfall-detection/
 │   ├── design.md     # 设计文档
 │   └── requirement.md # 需求文档
 ├── extern/           # 外部依赖
-│   └── sqlite-dll-win-x64-3510200/ # SQLite DLL文件
+│   └── 雷达相关的参考库
+│   └── 实验性代码
 ├── .gitignore
 ├── LICENSE
 └── README.md

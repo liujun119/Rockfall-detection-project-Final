@@ -14,8 +14,8 @@
 #define SERVER_URL "http://localhost:8000"
 
 // Device information
-#define DEVICE_ID 87823
-#define DEVICE_PINCODE "e38907af"
+#define DEVICE_ID 739442
+#define DEVICE_PINCODE "440e81f4"
 
 // Global variables
 char deviceToken[256] = {0};

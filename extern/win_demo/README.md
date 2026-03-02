@@ -11,17 +11,31 @@
 
 ### 前提条件
 
-- Visual Studio 2019或更高版本
+- Visual Studio （microsoft store中选择安装Visual Studio Community）安装过程中
+![alt text](image.png)
 - Windows操作系统
 - FreeRTOS-LTS库（已包含在项目中）
 
 ### 编译过程
 
-1. 打开Visual Studio 2019
-2. 选择"文件" > "打开" > "项目/解决方案"
-3. 导航到项目目录，选择`win_demo.vcxproj`文件
-4. 等待项目加载完成
-5. 选择"生成" > "生成解决方案"
+1. 打开Visual Studio (跳过并稍后添加账户)
+![alt text](image-1.png)
+2. 选择"打开项目或解决方案（P）" ,
+3. 选择本地下载的项目文件夹->railway-rockfall-detection->extern->win_demo->win_demo.sln
+等待解决方案加载完成
+4. 安装组件：
+![alt text](467ff083-a879-434b-952a-b0dac5f24ad6.png) 
+![alt text](7062ef3f-6985-451b-a853-1dfb1baeebb7.png)
+5. 通过Visual Studio打开实例项目
+![alt text](6cb55bed-a482-4c01-8b05-1db075f029a1.png)
+![alt text](image-2.png)
+
+![alt text](image-3.png)
+![alt text](image-4.png)
+![alt text](540c90a6-261b-4391-b3c1-ba978097d1e9.png)
+![alt text](0b614991-0a0d-4b00-904e-9a741a1081e0.png)
+![alt text](5b8a9232-9c1b-4e74-b00d-3df27ac51ef5.png)
+
 6. 编译成功后，可执行文件将生成在`Debug`目录中
 
 ## 运行步骤
@@ -40,9 +54,11 @@
 win_demo/
 ├── main.c          # 主文件，包含全局变量和主函数
 ├── task1.h         # Task 1相关函数声明
-├── task1.c         # Task 1实现（串口读取）
+├── task1.c         # Task 1实现（雷达串口读取）
 ├── task2.h         # Task 2相关函数声明
-├── task2.c         # Task 2实现（数据解析）
+├── task2.c         # Task 2实现（雷达数据解析）
+├── task_server.c   # MCU连接服务器实现
+├── task_server.h   # MCU连接服务器相关函数声明
 ├── FreeRTOSConfig.h # FreeRTOS配置文件
 ├── win_demo.vcxproj # Visual Studio项目文件
 └── README.md       # 本说明文件

@@ -91,6 +91,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="FreeRTOSConfig.h" />
+    <ClInclude Include="task1.h" />
+    <ClInclude Include="task2.h" />
+    <ClInclude Include="task_server.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

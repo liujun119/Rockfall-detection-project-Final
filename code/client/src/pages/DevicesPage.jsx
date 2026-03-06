@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchDevices, deleteDevice, createDevice, updateDevice } from '../store/devicesSlice';
+import { fetchDevices, fetchDevicesStatus, deleteDevice, createDevice, updateDevice } from '../store/devicesSlice';
 
 const DevicesPage = () => {
   const dispatch = useDispatch();
@@ -21,11 +21,12 @@ const DevicesPage = () => {
   });
 
   useEffect(() => {
+    // 首次加载完整数据
     dispatch(fetchDevices());
 
-    // 每5秒自动刷新设备状态
+    // 每5秒自动刷新设备状态（仅状态字段，不刷新整个列表）
     const interval = setInterval(() => {
-      dispatch(fetchDevices());
+      dispatch(fetchDevicesStatus());
     }, 5000);
 
     return () => clearInterval(interval);

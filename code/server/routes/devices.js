@@ -106,6 +106,28 @@ router.get('/', authenticateToken, async (req, res) => {
 
 /**
  * @openapi
+ * /api/devices/status:
+ *   get:
+ *     summary: 获取所有设备状态（仅状态字段）
+ *     tags: [设备管理]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: 成功
+ */
+router.get('/status', authenticateToken, async (req, res) => {
+  try {
+    const devices = await Device.getAllStatus();
+    res.json(devices);
+  } catch (error) {
+    console.error('获取设备状态失败:', error);
+    res.status(500).json({ success: false, message: '获取设备状态失败', error: error.message });
+  }
+});
+
+/**
+ * @openapi
  * /api/devices/{id}:
  *   get:
  *     summary: 获取特定设备详细信息
@@ -267,17 +289,15 @@ router.post('/:id/heartbeat', authenticateToken, async (req, res) => {
     
     // 更新设备状态
     await Device.updateStatus(deviceId, req.body.status || 'online');
-    
+
     // 检查待处理命令
     const commands = await Command.getPendingByDeviceId(deviceId);
-    
+
     // 返回JSON格式响应
     res.json({ success: true, commands_pending: commands.length });
   } catch (error) {
     res.status(500).json({ success: false, message: '更新心跳失败' });
   }
 });
-
-
 
 module.exports = router;

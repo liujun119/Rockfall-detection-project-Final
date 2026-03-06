@@ -11,12 +11,12 @@ export const fetchDevices = createAsyncThunk(
   async (_, { rejectWithValue, getState, dispatch }) => {
     try {
       const { user } = getState();
-      
+
       // 检查用户是否已认证
       if (!user.token) {
         return rejectWithValue({ message: '用户未认证，请重新登录' });
       }
-      
+
       const response = await axios.get(`${API_BASE_URL}/devices`, {
         headers: {
           Authorization: `Bearer ${user.token}`
@@ -26,12 +26,39 @@ export const fetchDevices = createAsyncThunk(
     } catch (error) {
       // 检查是否是无效的令牌错误
       if (error.response?.data?.message === '无效的令牌') {
-        // 注销用户
+        // 注销用户，导航将在组件中处理
         dispatch(logoutUser());
-        // 重定向到登录页面
-        window.location.href = '/login';
       }
       return rejectWithValue(error.response?.data || { message: '获取设备失败' });
+    }
+  }
+);
+
+// 获取所有设备状态（仅状态字段，用于定时刷新）
+export const fetchDevicesStatus = createAsyncThunk(
+  'devices/fetchStatus',
+  async (_, { rejectWithValue, getState, dispatch }) => {
+    try {
+      const { user } = getState();
+
+      // 检查用户是否已认证
+      if (!user.token) {
+        return rejectWithValue({ message: '用户未认证，请重新登录' });
+      }
+
+      const response = await axios.get(`${API_BASE_URL}/devices/status`, {
+        headers: {
+          Authorization: `Bearer ${user.token}`
+        }
+      });
+      return response.data;
+    } catch (error) {
+      // 检查是否是无效的令牌错误
+      if (error.response?.data?.message === '无效的令牌') {
+        // 注销用户，导航将在组件中处理
+        dispatch(logoutUser());
+      }
+      return rejectWithValue(error.response?.data || { message: '获取设备状态失败' });
     }
   }
 );
@@ -57,10 +84,8 @@ export const fetchDeviceById = createAsyncThunk(
     } catch (error) {
       // 检查是否是无效的令牌错误
       if (error.response?.data?.message === '无效的令牌') {
-        // 注销用户
+        // 注销用户，导航将在组件中处理
         dispatch(logoutUser());
-        // 重定向到登录页面
-        window.location.href = '/login';
       }
       return rejectWithValue(error.response?.data || { message: '获取设备详情失败' });
     }
@@ -88,10 +113,8 @@ export const updateDevice = createAsyncThunk(
     } catch (error) {
       // 检查是否是无效的令牌错误
       if (error.response?.data?.message === '无效的令牌') {
-        // 注销用户
+        // 注销用户，导航将在组件中处理
         dispatch(logoutUser());
-        // 重定向到登录页面
-        window.location.href = '/login';
       }
       return rejectWithValue(error.response?.data || { message: '更新设备失败' });
     }
@@ -119,10 +142,8 @@ export const deleteDevice = createAsyncThunk(
     } catch (error) {
       // 检查是否是无效的令牌错误
       if (error.response?.data?.message === '无效的令牌') {
-        // 注销用户
+        // 注销用户，导航将在组件中处理
         dispatch(logoutUser());
-        // 重定向到登录页面
-        window.location.href = '/login';
       }
       return rejectWithValue(error.response?.data || { message: '删除设备失败' });
     }
@@ -158,10 +179,8 @@ export const createDevice = createAsyncThunk(
     } catch (error) {
       // 检查是否是无效的令牌错误
       if (error.response?.data?.message === '无效的令牌') {
-        // 注销用户
+        // 注销用户，导航将在组件中处理
         dispatch(logoutUser());
-        // 重定向到登录页面
-        window.location.href = '/login';
       }
       return rejectWithValue(error.response?.data || { message: '添加设备失败' });
     }
@@ -203,6 +222,18 @@ const devicesSlice = createSlice({
       .addCase(fetchDevices.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload?.message || '获取设备失败';
+      })
+      // 获取所有设备状态（仅更新状态字段，不触发loading）
+      .addCase(fetchDevicesStatus.fulfilled, (state, action) => {
+        // 只更新设备状态，不替换整个设备列表
+        const statusMap = new Map(action.payload.map(d => [d.device_id, d]));
+        state.devices.forEach(device => {
+          const statusInfo = statusMap.get(device.device_id);
+          if (statusInfo) {
+            device.status = statusInfo.status;
+            device.last_heartbeat = statusInfo.last_heartbeat;
+          }
+        });
       })
       // 获取设备详情
       .addCase(fetchDeviceById.pending, (state) => {

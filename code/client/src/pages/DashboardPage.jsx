@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchDevices } from '../store/devicesSlice';
+import { fetchDevices, fetchDevicesStatus } from '../store/devicesSlice';
 import { fetchDetections } from '../store/detectionsSlice';
 import axios from 'axios';
 
@@ -19,12 +19,13 @@ const DashboardPage = () => {
   const [detailError, setDetailError] = useState(null);
 
   useEffect(() => {
+    // 首次加载完整数据
     dispatch(fetchDevices());
     dispatch(fetchDetections());
 
-    // 每5秒自动刷新设备状态和检测事件
+    // 每5秒自动刷新设备状态（仅状态字段，不刷新整个列表）
     const interval = setInterval(() => {
-      dispatch(fetchDevices());
+      dispatch(fetchDevicesStatus());
       dispatch(fetchDetections());
     }, 5000);
 

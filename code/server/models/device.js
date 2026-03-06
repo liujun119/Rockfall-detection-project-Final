@@ -205,6 +205,47 @@ class Device {
     }
   }
 
+  // 获取所有设备状态（仅返回状态相关字段）
+  static async getAllStatus() {
+    try {
+      const devices = await db.all('SELECT device_id, status, last_heartbeat FROM devices');
+
+      // 检查设备是否离线
+      const result = [];
+      for (const device of devices) {
+        let status = device.status;
+
+        if (device.last_heartbeat) {
+          const lastHeartbeat = new Date(device.last_heartbeat);
+          const now = new Date();
+          const timeDiff = now - lastHeartbeat;
+          const minutesDiff = timeDiff / (1000 * 60);
+
+          // 如果设备超过100秒没有发送心跳，将其状态更新为离线
+          if (minutesDiff > (100/60) && device.status === 'online') {
+            await db.run(`UPDATE devices SET status = 'offline' WHERE device_id = ${device.device_id}`);
+            status = 'offline';
+          }
+        } else if (device.status === 'online') {
+          // 如果设备没有心跳记录，但状态是在线，将其状态更新为离线
+          await db.run(`UPDATE devices SET status = 'offline' WHERE device_id = ${device.device_id}`);
+          status = 'offline';
+        }
+
+        result.push({
+          device_id: device.device_id,
+          status: status,
+          last_heartbeat: device.last_heartbeat
+        });
+      }
+
+      return result;
+    } catch (error) {
+      console.error('Error getting all device status:', error);
+      throw error;
+    }
+  }
+
   // 删除设备
   static async delete(id) {
     try {

@@ -21,6 +21,14 @@ const DashboardPage = () => {
   useEffect(() => {
     dispatch(fetchDevices());
     dispatch(fetchDetections());
+
+    // 每5秒自动刷新设备状态和检测事件
+    const interval = setInterval(() => {
+      dispatch(fetchDevices());
+      dispatch(fetchDetections());
+    }, 5000);
+
+    return () => clearInterval(interval);
   }, [dispatch]);
 
   // 计算设备状态统计

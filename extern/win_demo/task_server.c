@@ -14,15 +14,15 @@
 #define SERVER_URL "http://localhost:8000"
 
 // Device information
-#define DEVICE_ID 739442
-#define DEVICE_PINCODE "440e81f4"
+#define DEVICE_ID 220865
+#define DEVICE_PINCODE "dd53fdca"
 
 // Global variables
 char deviceToken[256] = {0};
 int isConnected = 0;
 
 // HTTP POST request function
-int httpPost(const char* url, const char* postData, char* response, int responseSize)
+int httpPost(const char* url, const char* postData, const char* token, char* response, int responseSize)
 {
     HINTERNET hInternet = NULL;
     HINTERNET hConnect = NULL;
@@ -54,7 +54,15 @@ int httpPost(const char* url, const char* postData, char* response, int response
     }
 
     // Set request headers
-    const char* headers = "Content-Type: application/x-www-form-urlencoded\r\n";
+    char headers[512];
+    if (token && strlen(token) > 0)
+    {
+        sprintf(headers, "Content-Type: application/x-www-form-urlencoded\r\nAuthorization: Bearer %s\r\n", token);
+    }
+    else
+    {
+        sprintf(headers, "Content-Type: application/x-www-form-urlencoded\r\n");
+    }
     if (!HttpAddRequestHeaders(hRequest, headers, strlen(headers), HTTP_ADDREQ_FLAG_REPLACE))
     {
         printf("HttpAddRequestHeaders failed: %d\n", GetLastError());
@@ -184,8 +192,8 @@ int connectToServer(void)
     // Build request data
     sprintf(postData, "device_id=%d&device_pincode=%s", DEVICE_ID, DEVICE_PINCODE);
 
-    // Send request
-    if (httpPost(url, postData, response, sizeof(response)))
+    // Send request (no token needed for connect)
+    if (httpPost(url, postData, NULL, response, sizeof(response)))
     {
         // Parse response
         char* token = strtok(response, "|");
@@ -234,8 +242,8 @@ int sendHeartbeat(void)
     // Build URL
     sprintf(url, "/api/mcu/devices/%d/heartbeat", DEVICE_ID);
 
-    // Send request
-    if (httpPost(url, postData, response, sizeof(response)))
+    // Send request (with token for authentication)
+    if (httpPost(url, postData, deviceToken, response, sizeof(response)))
     {
         printf("Heartbeat sent successfully, pending commands: %s\n", response);
         return 1;

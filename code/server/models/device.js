@@ -196,7 +196,8 @@ class Device {
   // 更新设备状态
   static async updateStatus(id, status) {
     try {
-      await db.run(`UPDATE devices SET status = '${status}', last_heartbeat = CURRENT_TIMESTAMP WHERE device_id = ${id}`);
+      const now = new Date().toISOString();
+      await db.run(`UPDATE devices SET status = '${status}', last_heartbeat = '${now}' WHERE device_id = ${id}`);
       return { changes: 1 };
     } catch (error) {
       console.error('Error updating device status:', error);

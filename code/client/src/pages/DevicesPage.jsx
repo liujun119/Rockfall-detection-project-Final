@@ -22,6 +22,13 @@ const DevicesPage = () => {
 
   useEffect(() => {
     dispatch(fetchDevices());
+
+    // 每5秒自动刷新设备状态
+    const interval = setInterval(() => {
+      dispatch(fetchDevices());
+    }, 5000);
+
+    return () => clearInterval(interval);
   }, [dispatch]);
 
   // 过滤设备

@@ -24,11 +24,11 @@ console.log('Detection.create method:', Detection.create);
  *           schema:
  *             type: object
  *             properties:
- *               device_id: { type: integer }
- *               event_time: { type: string }
- *               severity: { type: integer }
- *               description: { type: string }
- *               image_ids: { type: string }
+ *               device_id: { type: "integer" }
+ *               event_time: { type: "string" }
+ *               severity: { type: "integer" }
+ *               description: { type: "string" }
+ *               image_ids: { type: "string" }
  *     responses:
  *       200:
  *         description: 成功

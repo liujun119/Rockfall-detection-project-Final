@@ -18,8 +18,8 @@ const config = require('../config');
  *           schema:
  *             type: object
  *             properties:
- *               username: { type: string }
- *               password: { type: string }
+ *               username: { type: "string" }
+ *               password: { type: "string" }
  *     responses:
  *       200:
  *         description: 登录成功
@@ -70,9 +70,9 @@ router.post('/auth/login', async (req, res) => {
  *           schema:
  *             type: object
  *             properties:
- *               username: { type: string }
- *               password: { type: string }
- *               email: { type: string }
+ *               username: { type: "string" }
+ *               password: { type: "string" }
+ *               email: { type: "string" }
  *     responses:
  *       200:
  *         description: 注册成功
@@ -136,7 +136,7 @@ router.get('/users', authenticateToken, requireAdmin, async (req, res) => {
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: integer }
+ *         schema: { type: "integer" }
  *     responses:
  *       200:
  *         description: 成功
@@ -169,7 +169,7 @@ router.get('/users/:id', authenticateToken, async (req, res) => {
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: integer }
+ *         schema: { type: "integer" }
  *     requestBody:
  *       required: true
  *       content:
@@ -177,7 +177,7 @@ router.get('/users/:id', authenticateToken, async (req, res) => {
  *           schema:
  *             type: object
  *             properties:
- *               email: { type: string }
+ *               email: { type: "string" }
  *     responses:
  *       200:
  *         description: 更新成功
@@ -210,7 +210,7 @@ router.put('/users/:id', authenticateToken, async (req, res) => {
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: integer }
+ *         schema: { type: "integer" }
  *     requestBody:
  *       required: true
  *       content:
@@ -218,7 +218,7 @@ router.put('/users/:id', authenticateToken, async (req, res) => {
  *           schema:
  *             type: object
  *             properties:
- *               new_password: { type: string }
+ *               new_password: { type: "string" }
  *     responses:
  *       200:
  *         description: 更新成功

@@ -15,7 +15,7 @@ const { authenticateToken } = require('../../middleware/auth');
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: integer }
+ *         schema: { type: "integer" }
  *     requestBody:
  *       required: true
  *       content:
@@ -23,8 +23,8 @@ const { authenticateToken } = require('../../middleware/auth');
  *           schema:
  *             type: object
  *             properties:
- *               status: { type: string }
- *               execution_result: { type: string }
+ *               status: { type: "string" }
+ *               execution_result: { type: "string" }
  *     responses:
  *       200:
  *         description: 更新成功

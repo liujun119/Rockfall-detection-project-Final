@@ -19,8 +19,8 @@ const config = require('../../config');
  *           schema:
  *             type: object
  *             properties:
- *               device_id: { type: number }
- *               device_pincode: { type: string }
+ *               device_id: { type: "number" }
+ *               device_pincode: { type: "string" }
  *     responses:
  *       200:
  *         description: 连接成功
@@ -80,7 +80,7 @@ router.post('/connect', async (req, res) => {
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: integer }
+ *         schema: { type: "integer" }
  *     requestBody:
  *       required: true
  *       content:
@@ -88,7 +88,7 @@ router.post('/connect', async (req, res) => {
  *           schema:
  *             type: object
  *             properties:
- *               status: { type: string }
+ *               status: { type: "string" }
  *     responses:
  *       200:
  *         description: 更新成功
@@ -123,7 +123,7 @@ router.post('/:id/heartbeat', authenticateToken, async (req, res) => {
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: integer }
+ *         schema: { type: "integer" }
  *     responses:
  *       200:
  *         description: 成功

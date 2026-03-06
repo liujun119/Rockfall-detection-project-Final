@@ -49,9 +49,9 @@ const upload = multer({ storage: storage });
  *           schema:
  *             type: object
  *             properties:
- *               device_id: { type: integer }
- *               event_id: { type: integer }
- *               image: { type: string, format: binary }
+ *               device_id: { type: "integer" }
+ *               event_id: { type: "integer" }
+ *               image: { type: "string", format: "binary" }
  *     responses:
  *       200:
  *         description: 上传成功

@@ -19,10 +19,10 @@ const { authenticateToken } = require('../middleware/auth');
  *           schema:
  *             type: object
  *             properties:
- *               device_id: { type: integer }
- *               severity: { type: integer }
- *               description: { type: string }
- *               image_ids: { type: string }
+ *               device_id: { type: "integer" }
+ *               severity: { type: "integer" }
+ *               description: { type: "string" }
+ *               image_ids: { type: "string" }
  *     responses:
  *       200:
  *         description: 成功
@@ -72,7 +72,7 @@ router.get('/', authenticateToken, async (req, res) => {
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: integer }
+ *         schema: { type: "integer" }
  *     responses:
  *       200:
  *         description: 成功
@@ -117,7 +117,7 @@ router.get('/:id', authenticateToken, async (req, res) => {
  *       - in: path
  *         name: device_id
  *         required: true
- *         schema: { type: integer }
+ *         schema: { type: "integer" }
  *     responses:
  *       200:
  *         description: 成功
@@ -144,7 +144,7 @@ router.get('/device/:device_id', authenticateToken, async (req, res) => {
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: integer }
+ *         schema: { type: "integer" }
  *     requestBody:
  *       required: true
  *       content:
@@ -152,7 +152,7 @@ router.get('/device/:device_id', authenticateToken, async (req, res) => {
  *           schema:
  *             type: object
  *             properties:
- *               status: { type: string }
+ *               status: { type: "string" }
  *     responses:
  *       200:
  *         description: 更新成功
@@ -181,7 +181,7 @@ router.put('/:id/status', authenticateToken, async (req, res) => {
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: integer }
+ *         schema: { type: "integer" }
  *     requestBody:
  *       required: true
  *       content:
@@ -189,7 +189,7 @@ router.put('/:id/status', authenticateToken, async (req, res) => {
  *           schema:
  *             type: object
  *             properties:
- *               image_path: { type: string }
+ *               image_path: { type: "string" }
  *     responses:
  *       200:
  *         description: 更新成功

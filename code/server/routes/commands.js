@@ -18,9 +18,9 @@ const { authenticateToken } = require('../middleware/auth');
  *           schema:
  *             type: object
  *             properties:
- *               device_id: { type: integer }
- *               command_type: { type: string }
- *               command_data: { type: string }
+ *               device_id: { type: "integer" }
+ *               command_type: { type: "string" }
+ *               command_data: { type: "string" }
  *     responses:
  *       200:
  *         description: 发送成功
@@ -47,7 +47,7 @@ router.post('/', authenticateToken, async (req, res) => {
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: integer }
+ *         schema: { type: "integer" }
  *     responses:
  *       200:
  *         description: 成功
@@ -74,7 +74,7 @@ router.get('/:id', authenticateToken, async (req, res) => {
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: integer }
+ *         schema: { type: "integer" }
  *     requestBody:
  *       required: true
  *       content:
@@ -82,7 +82,7 @@ router.get('/:id', authenticateToken, async (req, res) => {
  *           schema:
  *             type: object
  *             properties:
- *               status: { type: string }
+ *               status: { type: "string" }
  *     responses:
  *       200:
  *         description: 更新成功
@@ -113,7 +113,7 @@ router.post('/:id/execute', authenticateToken, async (req, res) => {
  *       - in: path
  *         name: device_id
  *         required: true
- *         schema: { type: integer }
+ *         schema: { type: "integer" }
  *     responses:
  *       200:
  *         description: 成功

@@ -22,13 +22,13 @@ const crypto = require('crypto');
  *           schema:
  *             type: object
  *             properties:
- *               device_name: { type: string }
- *               railway_location: { type: string }
- *               railway_direction: { type: string }
- *               distance_from_reference: { type: number }
- *               left_boundary_distance: { type: number }
- *               left_boundary_angle: { type: number }
- *               right_boundary_distance: { type: number }
+ *               device_name: { type: "string" }
+ *               railway_location: { type: "string" }
+ *               railway_direction: { type: "string" }
+ *               distance_from_reference: { type: "number" }
+ *               left_boundary_distance: { type: "number" }
+ *               left_boundary_angle: { type: "number" }
+ *               right_boundary_distance: { type: "number" }
  *     responses:
  *       200:
  *         description: 注册成功
@@ -116,7 +116,7 @@ router.get('/', authenticateToken, async (req, res) => {
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: integer }
+ *         schema: { type: "integer" }
  *     responses:
  *       200:
  *         description: 成功
@@ -167,7 +167,7 @@ router.get('/:id', authenticateToken, async (req, res) => {
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: integer }
+ *         schema: { type: "integer" }
  *     requestBody:
  *       required: true
  *       content:
@@ -221,7 +221,7 @@ router.put('/:id', authenticateToken, async (req, res) => {
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: integer }
+ *         schema: { type: "integer" }
  *     responses:
  *       200:
  *         description: 删除成功
@@ -248,7 +248,7 @@ router.delete('/:id', authenticateToken, async (req, res) => {
  *       - in: path
  *         name: id
  *         required: true
- *         schema: { type: integer }
+ *         schema: { type: "integer" }
  *     requestBody:
  *       required: true
  *       content:
@@ -256,7 +256,7 @@ router.delete('/:id', authenticateToken, async (req, res) => {
  *           schema:
  *             type: object
  *             properties:
- *               status: { type: string }
+ *               status: { type: "string" }
  *     responses:
  *       200:
  *         description: 更新成功

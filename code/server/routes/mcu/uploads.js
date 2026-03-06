@@ -3,6 +3,7 @@ const router = express.Router();
 const multer = require('multer');
 const path = require('path');
 const { authenticateToken } = require('../../middleware/auth');
+const Detection = require('../../models/detection');
 
 // 配置文件存储
 const storage = multer.diskStorage({
@@ -61,9 +62,13 @@ router.post('/image', authenticateToken, upload.single('image'), async (req, res
     if (!req.file) {
       return res.status(400).send('未上传文件');
     }
-    
+
     const imagePath = req.file.path;
+    const eventId = req.body.event_id;
+
     console.log('Original imagePath:', imagePath);
+    console.log('Event ID:', eventId);
+
     // 从imagePath中提取相对路径（去掉uploads前缀）作为imageId
     // 并将反斜杠替换为正斜杠，确保URL格式正确
     let imageId = imagePath;
@@ -77,7 +82,18 @@ router.post('/image', authenticateToken, upload.single('image'), async (req, res
     // 移除开头的斜杠
     imageId = imageId.replace(/^\//, '');
     console.log('Processed imageId:', imageId);
-    
+
+    // 如果提供了event_id，自动更新检测事件的image_path
+    if (eventId) {
+      try {
+        await Detection.updateImagePath(parseInt(eventId), imageId);
+        console.log(`已更新检测事件 ${eventId} 的图片路径: ${imageId}`);
+      } catch (updateError) {
+        console.error('更新检测事件图片路径失败:', updateError);
+        // 不影响上传成功，只是记录错误
+      }
+    }
+
     // 返回文本格式响应
     res.send(`${imageId}|${imagePath}`);
   } catch (error) {

@@ -29,27 +29,6 @@ const Layout = () => {
     WebSocketService.on('detection_created', handleNewDetection);
     console.log('已注册detection_created事件监听器');
 
-    // 测试WebSocket连接
-    console.log('测试WebSocket连接...');
-    WebSocketService.emit('test', { message: 'Hello from client' });
-    console.log('测试消息已发送');
-
-    // 手动触发检测事件，测试模态框是否能正常显示
-    console.log('手动触发检测事件，测试模态框是否能正常显示...');
-    const testDetection = {
-      event_id: 11,
-      device_id: 710081,
-      severity: 3,
-      description: '检测到落石，请注意安全！',
-      image_path: '',
-      event_time: '2026-02-26T10:02:17.725Z',
-      status: 'active',
-      device_name: 'MCU测试设备1772100137638',
-      location: '位于成渝铁路，下行线，1000米处'
-    };
-    handleNewDetection(testDetection);
-    console.log('手动触发检测事件完成');
-
     return () => {
       console.log('Layout组件卸载，移除WebSocket事件监听器...');
       WebSocketService.off('detection_created', handleNewDetection);

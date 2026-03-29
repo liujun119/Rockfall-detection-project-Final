@@ -245,7 +245,26 @@ int sendHeartbeat(void)
     // Send request (with token for authentication)
     if (httpPost(url, postData, deviceToken, response, sizeof(response)))
     {
-        printf("Heartbeat sent successfully, pending commands: %s\n", response);
+        // Parse response: timestamp|command_count
+        char* timestamp_str = strtok(response, "|");
+        char* cmd_count_str = strtok(NULL, "|");
+        
+        if (timestamp_str && cmd_count_str)
+        {
+            long long serverTimestamp = atoll(timestamp_str);
+            int pendingCommands = atoi(cmd_count_str);
+            
+            printf("Heartbeat sent successfully\n");
+            printf("  - Server timestamp: %lld\n", serverTimestamp);
+            printf("  - Pending commands: %d\n", pendingCommands);
+            
+            // TODO: MCU can sync local time with serverTimestamp here
+            // set_system_time(serverTimestamp);
+        }
+        else
+        {
+            printf("Heartbeat sent successfully, response: %s\n", response);
+        }
         return 1;
     }
 

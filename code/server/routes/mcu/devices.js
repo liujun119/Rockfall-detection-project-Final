@@ -103,8 +103,11 @@ router.post('/:id/heartbeat', authenticateToken, async (req, res) => {
     // 检查待处理命令
     const commands = await Command.getPendingByDeviceId(deviceId);
     
-    // 返回文本格式响应
-    res.send(`${commands.length}`);
+    // 获取当前时间戳（毫秒级Unix时间戳）
+    const timestamp = Date.now();
+    
+    // 返回文本格式响应：时间戳|待处理命令数量
+    res.send(`${timestamp}|${commands.length}`);
   } catch (error) {
     console.error('更新心跳失败:', error);
     res.status(500).send('更新心跳失败');

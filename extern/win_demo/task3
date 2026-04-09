@@ -1,0 +1,313 @@
+/**
+ * @file rockfall_detector.c
+ * @brief 落石检测系统实现文件
+ * @note 适配STM32开发环境
+ */
+
+#include "rockfall_detector.h"
+#include <math.h>
+
+/* 8方向定义 */
+static const int8_t directions[8][2] = {
+    {-1, -1}, {-1, 0}, {-1, 1},
+    {0, -1},          {0, 1},
+    {1, -1},  {1, 0}, {1, 1}
+};
+
+/**
+ * @brief 初始化队列
+ */
+void Queue_Init(Queue* queue) {
+    queue->front = 0;
+    queue->rear = 0;
+    queue->size = 0;
+}
+
+/**
+ * @brief 判断队列是否为空
+ */
+bool Queue_IsEmpty(const Queue* queue) {
+    return queue->size == 0;
+}
+
+/**
+ * @brief 入队操作
+ */
+bool Queue_Enqueue(Queue* queue, GridPos pos) {
+    if (queue->size >= GRID_ROWS * GRID_COLS) {
+        return false;
+    }
+    
+    queue->data[queue->rear] = pos;
+    queue->rear = (queue->rear + 1) % (GRID_ROWS * GRID_COLS);
+    queue->size++;
+    return true;
+}
+
+/**
+ * @brief 出队操作
+ */
+bool Queue_Dequeue(Queue* queue, GridPos* pos) {
+    if (Queue_IsEmpty(queue)) {
+        return false;
+    }
+    
+    *pos = queue->data[queue->front];
+    queue->front = (queue->front + 1) % (GRID_ROWS * GRID_COLS);
+    queue->size--;
+    return true;
+}
+
+/**
+ * @brief 将雷达极坐标转换为轨道直角坐标
+ */
+void polar_to_cartesian(uint16_t distance, float angle_deg, float* x, float* y) {
+    float angle_rad = angle_deg * 3.1415926f / 180.0f;
+    *x = distance * cosf(angle_rad);
+    *y = distance * sinf(angle_rad);
+}
+
+/**
+ * @brief ROI过滤函数，只保留轨道区域内的点
+ */
+uint8_t filter_roi(LiDARPoint* points, uint8_t point_count, LiDARPoint* filtered_points) {
+    uint8_t count = 0;
+    
+    for (uint8_t i = 0; i< point_count; i++) {
+        if (points[i].x >= ROI_X_MIN && points[i].x <= ROI_X_MAX &&
+            points[i].y >= ROI_Y_MIN && points[i].y <= ROI_Y_MAX) {
+            filtered_points[count++] = points[i];
+        }
+    }
+    
+    return count;
+}
+
+/**
+ * @brief 栅格化函数，将点转换为栅格地图
+ */
+void grid_points(LiDARPoint* points, uint8_t point_count, bool grid[GRID_ROWS][GRID_COLS]) {
+    // 初始化栅格地图为false
+    for (int16_t y = 0; y< GRID_ROWS; y++) {
+        for (int16_t x = 0; x < GRID_COLS; x++) {
+            grid[y][x] = false;
+        }
+    }
+    
+    // 计算栅格坐标并标记
+    for (uint8_t i = 0; i< point_count; i++) {
+        // 计算栅格坐标（相对于中心）
+        int16_t grid_x = (int16_t)(points[i].x / GRID_SIZE);
+        int16_t grid_y = (int16_t)(points[i].y / GRID_SIZE);
+        
+        // 转换为数组索引（确保在有效范围内）
+        int16_t arr_x = grid_x + GRID_COLS / 2;
+        int16_t arr_y = grid_y;
+        
+        if (arr_x >= 0 && arr_x< GRID_COLS && arr_y >= 0 && arr_y < GRID_ROWS) {
+            grid[arr_y][arr_x] = true;
+        }
+    }
+}
+
+/**
+ * @brief BFS聚类函数，找出所有物体
+ */
+uint8_t bfs_cluster(bool grid[GRID_ROWS][GRID_COLS], bool visited[GRID_ROWS][GRID_COLS], 
+                   RockfallObject* objects, uint8_t max_objects) {
+    uint8_t object_count = 0;
+    Queue queue;
+    
+    // 初始化访问标记数组
+    for (int16_t y = 0; y< GRID_ROWS; y++) {
+        for (int16_t x = 0; x < GRID_COLS; x++) {
+            visited[y][x] = false;
+        }
+    }
+    
+    // 遍历整个栅格地图
+    for (int16_t y = 0; y< GRID_ROWS && object_count < max_objects; y++) {
+        for (int16_t x = 0; x < GRID_COLS && object_count < max_objects; x++) {
+            // 如果该栅格有物体且未访问，则开始BFS
+            if (grid[y][x] && !visited[y][x]) {
+                Queue_Init(&queue);
+                
+                // 初始化当前物体
+                RockfallObject* obj = &objects[object_count];
+                obj->grid_count = 0;
+                
+                // 定义聚类点数组（最大可能的点数量）
+                GridPos cluster_points[GRID_ROWS * GRID_COLS];
+                uint16_t cluster_point_count = 0;
+                
+                // 起点入队
+                GridPos start_pos = {(int8_t)x, (int8_t)y};
+                Queue_Enqueue(&queue, start_pos);
+                visited[y][x] = true;
+                
+                // BFS遍历
+                while (!Queue_IsEmpty(&queue) && cluster_point_count< GRID_ROWS * GRID_COLS) {
+                    GridPos current_pos;
+                    Queue_Dequeue(&queue, &current_pos);
+                    
+                    // 记录当前点到聚类
+                    cluster_points[cluster_point_count++] = current_pos;
+                    obj->grid_count++;
+                    
+                    // 遍历8个方向的邻居
+                    for (uint8_t d = 0; d < 8; d++) {
+                        int16_t nx = current_pos.x + directions[d][0];
+                        int16_t ny = current_pos.y + directions[d][1];
+                        
+                        // 检查边界和访问状态
+                        if (nx >= 0 && nx< GRID_COLS && ny >= 0 && ny < GRID_ROWS) {
+                            if (grid[ny][nx] && !visited[ny][nx]) {
+                                GridPos neighbor_pos = {(int8_t)nx, (int8_t)ny};
+                                Queue_Enqueue(&queue, neighbor_pos);
+                                visited[ny][nx] = true;
+                            }
+                        }
+                    }
+                }
+                
+                // 计算物体尺寸
+                calculate_object_size(cluster_points, cluster_point_count, 
+                                    &obj->width, &obj->height);
+                
+                // 分类物体
+                obj->class = classify_object(obj->width, obj->height);
+                
+                object_count++;
+            }
+        }
+    }
+    
+    return object_count;
+}
+
+/**
+ * @brief 计算物体尺寸
+ */
+void calculate_object_size(GridPos* cluster_points, uint16_t point_count, uint32_t* width, uint32_t* height) {
+    if (point_count == 0) {
+        *width = 0;
+        *height = 0;
+        return;
+    }
+    
+    // 初始化极值
+    int8_t min_x = cluster_points[0].x;
+    int8_t max_x = cluster_points[0].x;
+    int8_t min_y = cluster_points[0].y;
+    int8_t max_y = cluster_points[0].y;
+    
+    // 遍历所有点找极值
+    for (uint16_t i = 1; i< point_count; i++) {
+        if (cluster_points[i].x < min_x) min_x = cluster_points[i].x;
+        if (cluster_points[i].x >max_x) max_x = cluster_points[i].x;
+        if (cluster_points[i].y< min_y) min_y = cluster_points[i].y;
+        if (cluster_points[i].y >max_y) max_y = cluster_points[i].y;
+    }
+    
+    // 计算尺寸（单位：mm）
+    *width = (uint32_t)((max_x - min_x + 1) * GRID_SIZE);
+    *height = (uint32_t)((max_y - min_y + 1) * GRID_SIZE);
+}
+
+/**
+ * @brief 分类判断函数
+ */
+ObjectClass classify_object(uint32_t width, uint32_t height) {
+    uint32_t size = (width > height) ? width : height;
+    
+    if (size< 100) {
+        return CLASS_IGNORE;
+    } else if (size >= 100 && size <= 150) {
+        return CLASS_OBSERVE;
+    } else {
+        return CLASS_DANGER;
+    }
+}
+
+/**
+ * @brief 解析雷达数据包
+ */
+bool parse_lidar_packet(const uint8_t* data, LiDARFrame* frame) {
+    // 检查数据包长度
+    if (data == NULL || frame == NULL) {
+        return false;
+    }
+    
+    // 检查头部
+    if (data[0] != 0x54 || data[1] != 0x2C) {
+        return false;
+    }
+    
+    // 解析速度（小端序）
+    frame->speed = (data[3] << 8) | data[2];
+    
+    // 解析起始角度（小端序）
+    frame->start_angle = (data[5] << 8) | data[4];
+    
+    // 解析12个点的数据
+    for (uint8_t i = 0; i< POINTS_PER_PACK; i++) {
+        uint8_t offset = 6 + i * 3;
+        // 解析距离（小端序）
+        frame->points[i].distance = (data[offset + 1] << 8) | data[offset];
+        // 解析强度
+        frame->points[i].intensity = data[offset + 2];
+        
+        // 初始化坐标
+        frame->points[i].x = 0.0f;
+        frame->points[i].y = 0.0f;
+    }
+    
+    // 解析结束角度（小端序）
+    frame->end_angle = (data[43] << 8) | data[42];
+    
+    // 解析时间戳（小端序）
+    frame->timestamp = (data[41] << 8) | data[40];
+    
+    // 计算每个点的角度和坐标
+    int16_t angle_diff = frame->end_angle - frame->start_angle;
+    if (angle_diff< 0) {
+        angle_diff += 36000; // 处理跨360度的情况
+    }
+    
+    float angle_increment = (float)angle_diff / POINTS_PER_PACK;
+    
+    for (uint8_t i = 0; i< POINTS_PER_PACK; i++) {
+        float point_angle_deg = (frame->start_angle + angle_increment * i) / 100.0f;
+        polar_to_cartesian(frame->points[i].distance, point_angle_deg, 
+                         &frame->points[i].x, &frame->points[i].y);
+    }
+    
+    return true;
+}
+
+/**
+ * @brief 落石检测主函数
+ */
+uint8_t detect_rockfall(LiDARFrame* frame, RockfallObject* objects, uint8_t max_objects) {
+    if (frame == NULL || objects == NULL || max_objects == 0) {
+        return 0;
+    }
+    
+    // 步骤1: ROI过滤
+    LiDARPoint roi_points[POINTS_PER_PACK];
+    uint8_t roi_count = filter_roi(frame->points, POINTS_PER_PACK, roi_points);
+    
+    if (roi_count == 0) {
+        return 0;
+    }
+    
+    // 步骤2: 栅格化
+    bool grid[GRID_ROWS][GRID_COLS];
+    grid_points(roi_points, roi_count, grid);
+    
+    // 步骤3: BFS聚类
+    bool visited[GRID_ROWS][GRID_COLS];
+    uint8_t object_count = bfs_cluster(grid, visited, objects, max_objects);
+    
+    return object_count;
+}

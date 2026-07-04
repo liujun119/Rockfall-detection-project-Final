@@ -1,0 +1,248 @@
+/* USER CODE BEGIN Header */
+/**
+  ******************************************************************************
+  * @file           : main.c
+  * @brief          : 雷达独立端算法逻辑控制核心
+  * @note           : 逻辑：<15cm排除 | 运动排除 | 静止则上报主控 | 提取最大最小距离算大小
+  ******************************************************************************
+  */
+/* USER CODE END Header */
+
+/* Includes ------------------------------------------------------------------*/
+#include "main.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+
+/* Private includes ----------------------------------------------------------*/
+/* USER CODE BEGIN Includes */
+/* USER CODE END Includes */
+
+/* Private typedef -----------------------------------------------------------*/
+/* USER CODE BEGIN PTD */
+/* USER CODE END PTD */
+
+/* Private define ------------------------------------------------------------*/
+/* USER CODE BEGIN PD */
+#define DIST_THRESHOLD_MIN  15      // 15cm 阈值边界
+#define BUFFER_SIZE         20      // 波形滑动窗口大小
+#define MOTION_VAR_LIMIT    16      // 运动判定的方差阈值（大于此值代表剧烈运动）
+/* USER CODE END PD */
+
+/* Private macro -------------------------------------------------------------*/
+/* USER CODE BEGIN PM */
+/* USER CODE END PM */
+
+/* Private variables ---------------------------------------------------------*/
+UART_HandleTypeDef huart1; // 假设 huart1 用于连接【主控板】
+UART_HandleTypeDef huart2; // 假设 huart2 用于接收【雷达传感器原始数据】
+
+/* USER CODE BEGIN PV */
+uint8_t rx_byte = 0;                  // 串口单字节接收缓存
+uint16_t radar_flow_buf[BUFFER_SIZE]; // 滑动窗口：存放连续的“长->短->长”距离数据
+uint8_t buf_index = 0;                // 缓冲区当前索引
+uint8_t is_buf_full = 0;              // 缓冲区满标志
+/* USER CODE END PV */
+
+/* Private function prototypes -----------------------------------------------*/
+void SystemClock_Config(void);
+static void MX_GPIO_Init(void);
+static void MX_USART1_UART_Init(void);
+static void MX_USART2_UART_Init(void);
+/* USER CODE BEGIN PFP */
+void Process_Radar_Data(uint16_t* data, uint8_t size);
+/* USER CODE END PFP */
+
+/* Private user code ---------------------------------------------------------*/
+/* USER CODE BEGIN 0 */
+/* USER CODE END 0 */
+
+/**
+  * @brief  The application entry point.
+  * @retval int
+  */
+int main(void)
+{
+  /* MCU Configuration--------------------------------------------------------*/
+  HAL_Init();
+  SystemClock_Config();
+
+  /* Initialize all configured peripherals */
+  MX_GPIO_Init();
+  MX_USART1_UART_Init();
+  MX_USART2_UART_Init();
+
+  /* USER CODE BEGIN 2 */
+  // 启动雷达串口的中断接收，开始捕获原始距离数据
+  HAL_UART_Receive_IT(&huart2, &rx_byte, 1);
+  /* USER CODE END 2 */
+
+  /* Infinite loop */
+  /* USER CODE BEGIN WHILE */
+  while (1)
+  {
+    // 如果滑动窗口填满或捕获到了完整的动态数据波形，进行逻辑判定
+    if (is_buf_full) 
+    {
+      Process_Radar_Data(radar_flow_buf, BUFFER_SIZE);
+      
+      // 处理完成后清空标志，等待下一轮波形捕获
+      is_buf_full = 0;
+      buf_index = 0;
+    }
+    
+    HAL_Delay(10); // 适度延时
+    /* USER CODE END WHILE */
+
+    /* USER CODE BEGIN 3 */
+  }
+  /* USER CODE END 3 */
+}
+
+/* USER CODE BEGIN 4 */
+/**
+  * @brief  核心雷达算法逻辑
+  * @param  data: 采集到的“长->短->长”波形序列
+  * @param  size: 数据长度
+  */
+void Process_Radar_Data(uint16_t* data, uint8_t size)
+{
+  if (size == 0) return;
+
+  uint16_t d_min = data[0];
+  uint16_t d_max = data[0];
+  uint32_t sum = 0;
+
+  // 1. 遍历当前波形序列，寻找最大距离、最小距离并求和
+  for (uint8_t i = 0; i < size; i++) 
+  {
+    if (data[i] < d_min) d_min = data[i];
+    if (data[i] > d_max) d_max = data[i];
+    sum += data[i];
+  }
+
+  // 2. 【规则一排除】：如果探测到的最近垂直距离小于 15cm，直接排除
+  if (d_min < DIST_THRESHOLD_MIN) 
+  {
+    return; // 过于接近，判定为背景噪声或干扰，不与主控通信
+  }
+
+  // 3. 【规则二排除】：通过计算波形数据的方差，判断物体是运动还是静止
+  float mean = (float)sum / size;
+  float variance_sum = 0;
+  for (uint8_t i = 0; i < size; i++) 
+  {
+    variance_sum += pow((data[i] - mean), 2);
+  }
+  float variance = variance_sum / size;
+
+  // 如果方差很大，说明距离在剧烈“由长变短再变长”，物体正处于高速运动状态中
+  if (variance > MOTION_VAR_LIMIT) 
+  {
+    return; // 属于运动物体，排除
+  }
+
+  // 4. 【确认为静止】：走到这一步，说明 距离 >= 15cm 且 数据处于稳定（静止状态）
+  // 此时利用你提到的最长距离与最短距离的差值，作为评估异物大小（Size Profile）的依据
+  uint16_t delta_size = d_max - d_min; 
+
+  // 5. 【解耦上报】：打包判定结果与几何数据，通过串口发送给主控板，由主控板去唤醒摄像头
+  char tx_packet[128];
+  int packet_len = sprintf(tx_packet, 
+                           "RADAR_ALERT:STATUS=STATIONARY,TARGET_DIST=%dcm,SIZE_VAL=%dcm\r\n", 
+                           d_min, 
+                           delta_size);
+
+  // 向主控板发送指令
+  HAL_UART_Transmit(&huart1, (uint8_t*)tx_packet, packet_len, HAL_MAX_DELAY);
+}
+
+/**
+  * @brief  串口中断接收回调函数
+  */
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+  // 判定是否为雷达传感器连接的串口2
+  if (huart->Instance == USART2) 
+  {
+    // 将读取到的距离数据（假设雷达单字节输出厘米值）存入滑动窗口
+    if (buf_index < BUFFER_SIZE) 
+    {
+      radar_flow_buf[buf_index++] = rx_byte;
+    }
+    else 
+    {
+      is_buf_full = 1; // 缓冲区填满，触发主循环的逻辑运算
+    }
+
+    // 重新开启下一次中断接收
+    HAL_UART_Receive_IT(&huart2, &rx_byte, 1);
+  }
+}
+/* USER CODE END 4 */
+
+/**
+  * @brief System Clock Configuration (CubeMX 自动生成，保持默认即可)
+  */
+void SystemClock_Config(void)
+{
+  // 此处为 CubeMX 自动生成的时钟配置代码，实际项目中保持原样
+}
+
+/**
+  * @brief USART1 Initialization Function (与主控通信)
+  */
+static void MX_USART1_UART_Init(void)
+{
+  huart1.Instance = USART1;
+  huart1.Init.BaudRate = 115200;
+  huart1.Init.WordLength = UART_WORDLENGTH_8B;
+  huart1.Init.StopBits = UART_STOPBITS_1;
+  huart1.Init.Parity = UART_PARITY_NONE;
+  huart1.Init.Mode = UART_MODE_TX_RX;
+  huart1.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+  huart1.Init.OverSampling = UART_OVERSAMPLING_16;
+  if (HAL_UART_Init(&huart1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+}
+
+/**
+  * @brief USART2 Initialization Function (与雷达通信)
+  */
+static void MX_USART2_UART_Init(void)
+{
+  huart2.Instance = USART2;
+  huart2.Init.BaudRate = 115200;
+  huart2.Init.WordLength = UART_WORDLENGTH_8B;
+  huart2.Init.StopBits = UART_STOPBITS_1;
+  huart2.Init.Parity = UART_PARITY_NONE;
+  huart2.Init.Mode = UART_MODE_TX_RX;
+  huart2.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+  huart2.Init.OverSampling = UART_OVERSAMPLING_16;
+  if (HAL_UART_Init(&huart2) != HAL_OK)
+  {
+    Error_Handler();
+  }
+}
+
+/**
+  * @brief GPIO Initialization Function
+  */
+static void MX_GPIO_Init(void)
+{
+  __HAL_RCC_GPIOA_CLK_ENABLE();
+}
+
+/**
+  * @brief  This function is executed in case of error occurrence.
+  */
+void Error_Handler(void)
+{
+  __disable_irq();
+  while (1)
+  {
+  }
+}

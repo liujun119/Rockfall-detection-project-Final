@@ -4,7 +4,6 @@ import axios from 'axios';
 // API基础URL
 const API_BASE_URL = 'http://localhost:8000/api';
 
-// 获取所有检测事件
 export const fetchDetections = createAsyncThunk(
   'detections/fetchAll',
   async (_, { rejectWithValue, getState }) => {
@@ -18,6 +17,23 @@ export const fetchDetections = createAsyncThunk(
       return response.data;
     } catch (error) {
       return rejectWithValue(error.response?.data || { message: '获取检测事件失败' });
+    }
+  }
+);
+
+export const fetchDetectionsStatus = createAsyncThunk(
+  'detections/fetchStatus',
+  async (_, { rejectWithValue, getState }) => {
+    try {
+      const { user } = getState();
+      const response = await axios.get(`${API_BASE_URL}/detections`, {
+        headers: {
+          Authorization: `Bearer ${user.token}`
+        }
+      });
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data || { message: '获取检测事件状态失败' });
     }
   }
 );
@@ -77,7 +93,6 @@ const detectionsSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // 获取所有检测事件
       .addCase(fetchDetections.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -90,6 +105,30 @@ const detectionsSlice = createSlice({
       .addCase(fetchDetections.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload?.message || '获取检测事件失败';
+      })
+      .addCase(fetchDetectionsStatus.pending, (state) => {
+        state.error = null;
+      })
+      .addCase(fetchDetectionsStatus.fulfilled, (state, action) => {
+        const newDetections = action.payload;
+        if (!newDetections || newDetections.length === 0) return;
+        
+        const newMap = new Map(newDetections.map(d => [d.event_id, d]));
+        const hasChanges = state.detections.length !== newDetections.length || 
+          state.detections.some(d => {
+            const newD = newMap.get(d.event_id);
+            if (!newD) return true;
+            return d.status !== newD.status || 
+                   d.severity !== newD.severity ||
+                   d.event_time !== newD.event_time;
+          });
+        
+        if (hasChanges) {
+          state.detections = newDetections;
+        }
+      })
+      .addCase(fetchDetectionsStatus.rejected, (state, action) => {
+        state.error = action.payload?.message || '获取检测事件状态失败';
       })
       // 获取设备的检测事件
       .addCase(fetchDetectionsByDeviceId.pending, (state) => {

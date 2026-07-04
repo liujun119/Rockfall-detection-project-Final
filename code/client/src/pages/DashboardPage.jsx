@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import React, { useEffect, useState, useMemo } from 'react';
+import { useDispatch, useSelector, shallowEqual } from 'react-redux';
 import { fetchDevices, fetchDevicesStatus } from '../store/devicesSlice';
-import { fetchDetections } from '../store/detectionsSlice';
+import { fetchDetections, fetchDetectionsStatus } from '../store/detectionsSlice';
 import axios from 'axios';
 import { 
   Server, 
@@ -20,9 +20,9 @@ const API_BASE_URL = 'http://localhost:8000/api';
 
 const DashboardPage = () => {
   const dispatch = useDispatch();
-  const { devices, loading: devicesLoading } = useSelector(state => state.devices);
-  const { detections, loading: detectionsLoading } = useSelector(state => state.detections);
-  const userState = useSelector(state => state.user);
+  const { devices, loading: devicesLoading } = useSelector(state => state.devices, shallowEqual);
+  const { detections, loading: detectionsLoading } = useSelector(state => state.detections, shallowEqual);
+  const userState = useSelector(state => state.user, shallowEqual);
   
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [currentDetection, setCurrentDetection] = useState(null);
@@ -35,16 +35,18 @@ const DashboardPage = () => {
 
     const interval = setInterval(() => {
       dispatch(fetchDevicesStatus());
-      dispatch(fetchDetections());
+      dispatch(fetchDetectionsStatus());
     }, 5000);
 
     return () => clearInterval(interval);
   }, [dispatch]);
 
-  const deviceStatusCounts = devices.reduce((acc, device) => {
-    acc[device.status] = (acc[device.status] || 0) + 1;
-    return acc;
-  }, {});
+  const deviceStatusCounts = useMemo(() => {
+    return devices.reduce((acc, device) => {
+      acc[device.status] = (acc[device.status] || 0) + 1;
+      return acc;
+    }, {});
+  }, [devices]);
 
   const openDetailModal = async (detection) => {
     setCurrentDetection(detection);

@@ -2,11 +2,21 @@ import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchDetections } from '../store/detectionsSlice';
 import axios from 'axios';
+import { 
+  Search, 
+  ClipboardList, 
+  Eye, 
+  AlertTriangle, 
+  CheckCircle, 
+  Clock, 
+  MapPin,
+  Camera,
+  X,
+  Info,
+  Filter
+} from 'lucide-react';
 
 const API_BASE_URL = 'http://localhost:8000/api';
-
-console.log('DetectionsPage.jsx loaded');
-console.log('API_BASE_URL:', API_BASE_URL);
 
 const DetectionsPage = () => {
   const dispatch = useDispatch();
@@ -23,42 +33,23 @@ const DetectionsPage = () => {
     dispatch(fetchDetections());
   }, [dispatch]);
 
-  // 打开详情模态框
   const openDetailModal = async (detection) => {
-    console.log('开始打开详情模态框...');
-    console.log('Detection:', detection);
-    console.log('User state:', userState);
-    console.log('User token:', userState?.token);
-    console.log('User isAuthenticated:', userState?.isAuthenticated);
-    
     setCurrentDetection(detection);
     setDetailLoading(true);
     setDetailError(null);
     
     try {
-      // 检查用户是否已登录
       if (!userState || !userState.isAuthenticated || !userState.token) {
-        console.error('用户未登录或token为空:', { userState, token: userState?.token, isAuthenticated: userState?.isAuthenticated });
         throw new Error('用户未登录');
       }
       
-      // 检查detection和event_id是否存在
       if (!detection || !detection.event_id) {
-        console.error('检测事件信息不完整:', { detection, event_id: detection?.event_id });
         throw new Error('检测事件信息不完整');
       }
       
-      // 检查event_id是否有效
       if (detection.event_id === 0) {
-        console.error('检测事件ID无效:', { event_id: detection.event_id });
         throw new Error('检测事件ID无效');
       }
-      
-      // 获取检测事件详情
-      console.log('开始获取检测事件详情...');
-      console.log('Event ID:', detection.event_id);
-      console.log('API URL:', `${API_BASE_URL}/detections/${detection.event_id}`);
-      console.log('Authorization header:', `Bearer ${userState.token}`);
       
       const response = await axios.get(`${API_BASE_URL}/detections/${detection.event_id}`, {
         headers: {
@@ -66,17 +57,9 @@ const DetectionsPage = () => {
         }
       });
       
-      console.log('获取检测事件详情成功:', response.data);
       setCurrentDetection(response.data);
     } catch (error) {
-      console.error('获取检测事件详情失败:', error);
-      console.error('错误响应:', error.response);
-      console.error('错误消息:', error.message);
-      console.error('错误代码:', error.code);
-      
-      // 检查错误是否为404
       if (error.response && error.response.status === 404) {
-        console.error('检测事件不存在:', { event_id: detection.event_id });
         setDetailError('检测事件不存在，可能已被删除或ID无效');
       } else {
         setDetailError('获取检测事件详情失败: ' + error.message);
@@ -88,14 +71,12 @@ const DetectionsPage = () => {
     setIsDetailModalOpen(true);
   };
 
-  // 关闭详情模态框
   const closeDetailModal = () => {
     setIsDetailModalOpen(false);
     setCurrentDetection(null);
     setDetailError(null);
   };
 
-  // 取消报警
   const cancelAlarm = async () => {
     if (!currentDetection) return;
     
@@ -108,9 +89,7 @@ const DetectionsPage = () => {
         }
       });
       
-      // 更新本地状态
       setCurrentDetection(prev => ({ ...prev, status: 'inactive' }));
-      // 重新获取检测事件列表
       dispatch(fetchDetections());
       
       alert('报警已取消');
@@ -120,7 +99,6 @@ const DetectionsPage = () => {
     }
   };
 
-  // 下发命令给MCU触发现场警报
   const triggerAlarm = async () => {
     if (!currentDetection) return;
     
@@ -142,7 +120,6 @@ const DetectionsPage = () => {
     }
   };
 
-  // 过滤检测事件
   const filteredDetections = detections.filter(detection => {
     const matchesSearch = 
       (detection.device_name && detection.device_name.toLowerCase().includes(searchTerm.toLowerCase())) ||
@@ -155,197 +132,297 @@ const DetectionsPage = () => {
   });
 
   if (loading) {
-    return <div className="text-center py-12">加载中...</div>;
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="flex flex-col items-center">
+          <div className="w-10 h-10 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin"></div>
+          <p className="mt-4 text-gray-500">加载中...</p>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-8">
-      <div className="border-b border-gray-200 pb-4">
-        <h1 className="text-2xl font-bold text-gray-800">检测事件</h1>
-        <p className="text-gray-600 mt-1">铁路落石检测系统的事件记录和管理</p>
+    <div className="space-y-6">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">检测事件</h1>
+          <p className="text-gray-500 mt-1">铁路落石检测系统的事件记录和管理</p>
+        </div>
       </div>
 
-      <div className="flex justify-between items-center">
-        <div className="relative w-64">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="relative max-w-md w-full md:w-auto">
+          <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
+            <Search className="w-5 h-5" />
+          </div>
           <input
             type="text"
             placeholder="搜索事件..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="w-full pl-12 pr-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-gray-50 hover:bg-white transition-all duration-200"
           />
-          <div className="absolute left-3 top-2.5 text-gray-400">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-          </div>
         </div>
         
-        <select
-          value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value)}
-          className="w-40 px-4 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
-        >
-          <option value="all">全部状态</option>
-          <option value="active">活跃</option>
-          <option value="inactive">已处理</option>
-        </select>
+        <div className="relative">
+          <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
+            <Filter className="w-4 h-4" />
+          </div>
+          <select
+            value={filterStatus}
+            onChange={(e) => setFilterStatus(e.target.value)}
+            className="w-full md:w-48 pl-10 pr-8 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-gray-50 hover:bg-white transition-all duration-200 appearance-none cursor-pointer"
+          >
+            <option value="all">全部状态</option>
+            <option value="active">活跃</option>
+            <option value="inactive">已处理</option>
+          </select>
+        </div>
       </div>
 
-      <div className="bg-white p-6 border border-gray-200 rounded shadow-sm overflow-x-auto">
-        <table className="min-w-full border-collapse">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider border border-gray-200">
-                事件ID
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider border border-gray-200">
-                设备
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider border border-gray-200">
-                位置
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider border border-gray-200">
-                时间
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider border border-gray-200">
-                严重程度
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider border border-gray-200">
-                状态
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider border border-gray-200">
-                操作
-              </th>
-            </tr>
-          </thead>
-          <tbody className="bg-white">
-            {filteredDetections.map((detection) => (
-              <tr key={detection.event_id} className="hover:bg-gray-50">
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 border border-gray-200">
-                  {detection.event_id}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 border border-gray-200">
-                  {detection.device_name || '未知设备'}
-                </td>
-                <td className="px-6 py-4 text-sm text-gray-600 border border-gray-200">
-                  {detection.location || '未知位置'}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 border border-gray-200">
-                  {new Date(detection.event_time).toLocaleString()}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap border border-gray-200">
-                  <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded ${detection.severity >= 3 ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'}`}>
-                    {detection.severity >= 3 ? '高' : '中'}
-                  </span>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap border border-gray-200">
-                  <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded ${detection.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
-                    {detection.status === 'active' ? '活跃' : '已处理'}
-                  </span>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium border border-gray-200">
-                  <button className="text-blue-600 hover:text-blue-800 mr-4" onClick={() => openDetailModal(detection)}>查看</button>
-                  {detection.status === 'active' && (
-                    <button className="text-green-600 hover:text-green-800" onClick={() => openDetailModal(detection)}>处理</button>
-                  )}
-                </td>
+      <div className="card overflow-hidden">
+        <div className="p-6 border-b border-gray-100">
+          <h2 className="text-lg font-semibold text-gray-900 flex items-center space-x-2">
+            <ClipboardList className="w-5 h-5 text-primary-600" />
+            <span>事件列表</span>
+          </h2>
+        </div>
+        
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  事件ID
+                </th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  设备
+                </th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  位置
+                </th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  时间
+                </th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  严重程度
+                </th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  状态
+                </th>
+                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  操作
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {filteredDetections.map((detection) => (
+                <tr key={detection.event_id} className="hover:bg-gray-50 transition-colors duration-150">
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span className="text-sm font-medium text-gray-900">#{detection.event_id}</span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center space-x-3">
+                      <div className="flex items-center justify-center w-8 h-8 bg-gray-100 rounded-lg">
+                        <Camera className="w-4 h-4 text-gray-500" />
+                      </div>
+                      <span className="text-sm text-gray-900">{detection.device_name || '未知设备'}</span>
+                    </div>
+                  </td>
+                  <td className="px-6 py-4">
+                    <div className="flex items-center space-x-2 text-sm text-gray-600">
+                      <MapPin className="w-4 h-4" />
+                      <span>{detection.location || '未知位置'}</span>
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center space-x-2 text-sm text-gray-500">
+                      <Clock className="w-4 h-4" />
+                      <span>{new Date(detection.event_time).toLocaleString()}</span>
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium ${
+                      detection.severity >= 3 ? 'bg-danger-100 text-danger-700' : 'bg-warning-100 text-warning-700'
+                    }`}>
+                      <AlertTriangle className="w-3.5 h-3.5 mr-1.5" />
+                      {detection.severity >= 3 ? '高' : '中'}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium ${
+                      detection.status === 'active' ? 'bg-success-100 text-success-700' : 'bg-gray-100 text-gray-700'
+                    }`}>
+                      <CheckCircle className="w-3.5 h-3.5 mr-1.5" />
+                      {detection.status === 'active' ? '活跃' : '已处理'}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center space-x-2">
+                      <button 
+                        onClick={() => openDetailModal(detection)}
+                        className="flex items-center space-x-1 px-3 py-1.5 text-primary-600 hover:text-primary-700 hover:bg-primary-50 rounded-lg transition-colors duration-200"
+                      >
+                        <Eye className="w-4 h-4" />
+                        <span className="text-sm">查看</span>
+                      </button>
+                      {detection.status === 'active' && (
+                        <button 
+                          onClick={() => openDetailModal(detection)}
+                          className="flex items-center space-x-1 px-3 py-1.5 text-success-600 hover:text-success-700 hover:bg-success-50 rounded-lg transition-colors duration-200"
+                        >
+                          <CheckCircle className="w-4 h-4" />
+                          <span className="text-sm">处理</span>
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {filteredDetections.length === 0 && (
-        <div className="text-center py-12 text-gray-600 bg-white border border-gray-200 rounded shadow-sm">
-          未找到检测事件
+        <div className="card p-12 text-center">
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-gray-100 rounded-full mb-4">
+            <ClipboardList className="w-8 h-8 text-gray-400" />
+          </div>
+          <p className="text-gray-500">未找到检测事件</p>
         </div>
       )}
 
-      {/* 详情模态框 */}
       {isDetailModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-gray-200 flex justify-between items-center">
-              <h2 className="text-xl font-bold text-gray-800">检测事件详情</h2>
-              <div className="flex items-center space-x-4">
-                {/* 处理选项 - 放在顶端 */}
-                {currentDetection && currentDetection.status === 'active' && (
-                  <div className="flex space-x-2">
-                    <button
-                      onClick={cancelAlarm}
-                      className="px-3 py-1 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-md font-medium text-sm"
-                    >
-                      取消报警
-                    </button>
-                    <button
-                      onClick={triggerAlarm}
-                      className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white rounded-md font-medium text-sm"
-                    >
-                      触发现场警报
-                    </button>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-fadeIn">
+          <div className="bg-white rounded-2xl shadow-modal max-w-4xl w-full max-h-[90vh] overflow-hidden transform animate-scaleIn">
+            <div className="p-6 border-b border-gray-100 bg-gradient-to-r from-primary-50 to-white">
+              <div className="flex justify-between items-center">
+                <div className="flex items-center space-x-3">
+                  <div className="flex items-center justify-center w-10 h-10 bg-danger-100 rounded-xl">
+                    <AlertTriangle className="w-5 h-5 text-danger-600" />
                   </div>
-                )}
-                <button
-                  onClick={closeDetailModal}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
+                  <div>
+                    <h2 className="text-xl font-bold text-gray-900">检测事件详情</h2>
+                    <p className="text-sm text-gray-500">落石检测警报信息</p>
+                  </div>
+                </div>
+                <div className="flex items-center space-x-3">
+                  {currentDetection && currentDetection.status === 'active' && (
+                    <div className="flex space-x-2">
+                      <button
+                        onClick={cancelAlarm}
+                        className="flex items-center space-x-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-medium text-sm transition-all duration-200"
+                      >
+                        <CheckCircle className="w-4 h-4" />
+                        <span>取消报警</span>
+                      </button>
+                      <button
+                        onClick={triggerAlarm}
+                        className="flex items-center space-x-2 px-4 py-2 bg-danger-600 hover:bg-danger-700 text-white rounded-xl font-medium text-sm transition-all duration-200 shadow-lg shadow-danger-200"
+                      >
+                        <AlertTriangle className="w-4 h-4" />
+                        <span>触发现场警报</span>
+                      </button>
+                    </div>
+                  )}
+                  <button
+                    onClick={closeDetailModal}
+                    className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-xl transition-all duration-200"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
             </div>
             
             {detailLoading ? (
-              <div className="p-6 text-center">加载中...</div>
+              <div className="p-12 text-center">
+                <div className="inline-flex items-center justify-center w-10 h-10 border-4 border-primary-200 border-t-primary-600 rounded-full animate-spin"></div>
+                <p className="mt-4 text-gray-500">加载中...</p>
+              </div>
             ) : detailError ? (
-              <div className="p-6 text-center text-red-600">{detailError}</div>
+              <div className="p-8 text-center">
+                <div className="inline-flex items-center justify-center w-12 h-12 bg-danger-100 rounded-full mb-4">
+                  <Info className="w-6 h-6 text-danger-600" />
+                </div>
+                <p className="text-danger-600">{detailError}</p>
+              </div>
             ) : currentDetection ? (
-              <div className="p-6 space-y-6">
-                {/* 基本信息 */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <h3 className="text-sm font-medium text-gray-500">设备</h3>
-                    <p className="text-gray-900">{currentDetection.device_name || '未知设备'}</p>
+              <div className="p-6 overflow-y-auto max-h-[calc(90vh-140px)]">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                  <div className="card p-4">
+                    <div className="flex items-center space-x-3">
+                      <div className="flex items-center justify-center w-10 h-10 bg-primary-100 rounded-lg">
+                        <Camera className="w-5 h-5 text-primary-600" />
+                      </div>
+                      <div>
+                        <p className="text-xs text-gray-500">设备名称</p>
+                        <p className="font-semibold text-gray-900">{currentDetection.device_name || '未知设备'}</p>
+                      </div>
+                    </div>
                   </div>
-                  <div className="space-y-2">
-                    <h3 className="text-sm font-medium text-gray-500">位置</h3>
-                    <p className="text-gray-900">{currentDetection.location || '未知位置'}</p>
+                  <div className="card p-4">
+                    <div className="flex items-center space-x-3">
+                      <div className="flex items-center justify-center w-10 h-10 bg-blue-100 rounded-lg">
+                        <MapPin className="w-5 h-5 text-blue-600" />
+                      </div>
+                      <div>
+                        <p className="text-xs text-gray-500">位置</p>
+                        <p className="font-semibold text-gray-900">{currentDetection.location || '未知位置'}</p>
+                      </div>
+                    </div>
                   </div>
-                  <div className="space-y-2">
-                    <h3 className="text-sm font-medium text-gray-500">时间</h3>
-                    <p className="text-gray-900">{new Date(currentDetection.event_time).toLocaleString()}</p>
+                  <div className="card p-4">
+                    <div className="flex items-center space-x-3">
+                      <div className="flex items-center justify-center w-10 h-10 bg-purple-100 rounded-lg">
+                        <Clock className="w-5 h-5 text-purple-600" />
+                      </div>
+                      <div>
+                        <p className="text-xs text-gray-500">检测时间</p>
+                        <p className="font-semibold text-gray-900">{new Date(currentDetection.event_time).toLocaleString()}</p>
+                      </div>
+                    </div>
                   </div>
-                  <div className="space-y-2">
-                    <h3 className="text-sm font-medium text-gray-500">严重程度</h3>
-                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded ${currentDetection.severity >= 3 ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'}`}>
-                      {currentDetection.severity >= 3 ? '高' : '中'}
-                    </span>
+                  <div className="card p-4">
+                    <div className="flex items-center space-x-3">
+                      <div className={`flex items-center justify-center w-10 h-10 rounded-lg ${currentDetection.severity >= 3 ? 'bg-danger-100' : 'bg-warning-100'}`}>
+                        <AlertTriangle className={`w-5 h-5 ${currentDetection.severity >= 3 ? 'text-danger-600' : 'text-warning-600'}`} />
+                      </div>
+                      <div>
+                        <p className="text-xs text-gray-500">严重程度</p>
+                        <span className={`font-semibold ${currentDetection.severity >= 3 ? 'text-danger-600' : 'text-warning-600'}`}>
+                          {currentDetection.severity >= 3 ? '高' : '中'}
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </div>
-                
-                {/* 状态和描述 */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="space-y-2 md:col-span-1">
-                    <h3 className="text-sm font-medium text-gray-500">状态</h3>
-                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded ${currentDetection.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                  <div className="card p-4">
+                    <p className="text-xs text-gray-500 mb-2">状态</p>
+                    <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-sm font-medium ${
+                      currentDetection.status === 'active' 
+                        ? 'bg-success-100 text-success-700' 
+                        : 'bg-gray-100 text-gray-700'
+                    }`}>
                       {currentDetection.status === 'active' ? '活跃' : '已处理'}
                     </span>
                   </div>
-                  <div className="space-y-2 md:col-span-2">
-                    <h3 className="text-sm font-medium text-gray-500">描述</h3>
-                    <p className="text-gray-900">{currentDetection.description || '无描述'}</p>
+                  <div className="card p-4 md:col-span-2">
+                    <p className="text-xs text-gray-500 mb-2">描述</p>
+                    <p className="text-gray-700">{currentDetection.description || '无描述'}</p>
                   </div>
                 </div>
-                
-                {/* 现场图片 */}
+
                 {currentDetection.image_path && (
-                  <div className="space-y-2">
-                    <h3 className="text-sm font-medium text-gray-500">现场图片</h3>
+                  <div className="card p-4">
+                    <p className="text-xs text-gray-500 mb-3">现场图片</p>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {currentDetection.image_path.split(',').map((imageId, index) => (
-                        <div key={index} className="border border-gray-200 rounded overflow-hidden">
+                        <div key={index} className="relative rounded-xl overflow-hidden border border-gray-100 hover:shadow-lg transition-shadow duration-200 group">
                           <img 
                             src={`http://localhost:8000/uploads/${imageId}`} 
                             alt={`现场图片 ${index + 1}`} 
@@ -355,22 +432,38 @@ const DetectionsPage = () => {
                               e.target.onerror = null;
                             }}
                           />
+                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-200"></div>
                         </div>
                       ))}
                     </div>
                   </div>
                 )}
-                
-
               </div>
             ) : (
-              <div className="p-6 text-center">
+              <div className="p-8 text-center text-gray-500">
                 未找到检测事件详情
               </div>
             )}
           </div>
         </div>
       )}
+
+      <style>{`
+        @keyframes fadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+        @keyframes scaleIn {
+          from { opacity: 0; transform: scale(0.95); }
+          to { opacity: 1; transform: scale(1); }
+        }
+        .animate-fadeIn {
+          animation: fadeIn 0.2s ease-out;
+        }
+        .animate-scaleIn {
+          animation: scaleIn 0.2s ease-out;
+        }
+      `}</style>
     </div>
   );
 };

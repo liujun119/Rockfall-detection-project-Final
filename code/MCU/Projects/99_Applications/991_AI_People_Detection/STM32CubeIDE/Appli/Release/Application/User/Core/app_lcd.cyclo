@@ -1,0 +1,5 @@
+D:/Software_Package/Software_Package/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/app_lcd.c:19:6:app_lcd_init	3
+D:/Software_Package/Software_Package/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/app_lcd.c:54:10:app_lcd_get_bg_buffer	1
+D:/Software_Package/Software_Package/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/app_lcd.c:59:6:app_lcd_switch_bg_buffer	1
+D:/Software_Package/Software_Package/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/app_lcd.c:68:6:app_lcd_draw_area_update	1
+D:/Software_Package/Software_Package/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/app_lcd.c:75:6:app_lcd_draw_area_commit	2

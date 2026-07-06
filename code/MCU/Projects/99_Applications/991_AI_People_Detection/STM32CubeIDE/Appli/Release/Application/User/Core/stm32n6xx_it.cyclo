@@ -1,0 +1,10 @@
+D:/Software_Package/Software_Package/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/stm32n6xx_it.c:70:6:NMI_Handler	1
+D:/Software_Package/Software_Package/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/stm32n6xx_it.c:85:6:HardFault_Handler	1
+D:/Software_Package/Software_Package/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/stm32n6xx_it.c:100:6:MemManage_Handler	1
+D:/Software_Package/Software_Package/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/stm32n6xx_it.c:115:6:BusFault_Handler	1
+D:/Software_Package/Software_Package/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/stm32n6xx_it.c:130:6:UsageFault_Handler	1
+D:/Software_Package/Software_Package/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/stm32n6xx_it.c:145:6:SecureFault_Handler	1
+D:/Software_Package/Software_Package/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/stm32n6xx_it.c:160:6:SVC_Handler	1
+D:/Software_Package/Software_Package/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/stm32n6xx_it.c:173:6:DebugMon_Handler	1
+D:/Software_Package/Software_Package/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/stm32n6xx_it.c:193:6:DCMIPP_IRQHandler	1
+D:/Software_Package/Software_Package/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/stm32n6xx_it.c:205:6:CSI_IRQHandler	1

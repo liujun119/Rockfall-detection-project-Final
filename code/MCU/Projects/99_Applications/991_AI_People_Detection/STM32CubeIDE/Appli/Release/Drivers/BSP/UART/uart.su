@@ -1,0 +1,2 @@
+D:/Software_Package/Software_Package/Drivers/BSP/UART/uart.c:40:6:uart_init	0	static
+D:/Software_Package/Software_Package/Drivers/BSP/UART/uart.c:103:5:__io_putchar	16	static

@@ -3,7 +3,7 @@ import axios from 'axios';
 import { logoutUser } from './userSlice';
 
 // API基础URL
-const API_BASE_URL = 'http://localhost:8000/api';
+const API_BASE_URL = '/api';
 
 // 获取所有设备
 export const fetchDevices = createAsyncThunk(

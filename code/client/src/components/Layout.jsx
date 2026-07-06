@@ -6,7 +6,7 @@ import WebSocketService from '../services/WebSocketService';
 import axios from 'axios';
 import { X, Camera, MapPin, Clock, AlertTriangle, CheckCircle, Info } from 'lucide-react';
 
-const API_BASE_URL = 'http://localhost:8000/api';
+const API_BASE_URL = '/api';
 
 const Layout = () => {
   const userState = useSelector(state => state.user);
@@ -328,7 +328,7 @@ const Layout = () => {
                       {currentDetection.image_path.split(',').map((imageId, index) => (
                         <div key={index} className="relative rounded-xl overflow-hidden border border-gray-100 hover:shadow-lg transition-shadow duration-200 group">
                           <img 
-                            src={`http://localhost:8000/uploads/${imageId}`} 
+                            src={`/uploads/${imageId}`} 
                             alt={`现场图片 ${index + 1}`} 
                             className="w-full h-48 object-cover"
                             onError={(e) => {

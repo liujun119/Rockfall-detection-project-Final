@@ -10,7 +10,8 @@ class WebSocketService {
   connect() {
     if (!this.socket) {
       try {
-        this.socket = io('http://localhost:8000', {
+        const apiUrl = import.meta.env.VITE_API_URL || '';
+        this.socket = io(apiUrl, {
           transports: ['websocket'],
           reconnection: true,
           reconnectionAttempts: 5,

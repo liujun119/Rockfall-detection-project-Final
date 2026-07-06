@@ -1,30 +1,25 @@
 require('dotenv').config();
 
 module.exports = {
-  // 服务器配置
   server: {
     port: process.env.PORT || 8000,
     host: process.env.HOST || '0.0.0.0'
   },
   
-  // 数据库配置
   database: {
-    path: './database.db'
+    path: process.env.DATABASE_PATH || './database/database.db'
   },
   
-  // JWT配置
   jwt: {
     secret: process.env.JWT_SECRET || 'your-secret-key-here',
-    expiresIn: '24h'
+    expiresIn: process.env.JWT_EXPIRES_IN || '24h'
   },
   
-  // 文件上传配置
   uploads: {
-    directory: './uploads',
-    maxFileSize: 10 * 1024 * 1024 // 10MB
+    directory: process.env.UPLOADS_DIR || './uploads',
+    maxFileSize: process.env.MAX_FILE_SIZE ? parseInt(process.env.MAX_FILE_SIZE) : 10 * 1024 * 1024
   },
   
-  // Swagger配置
   swagger: {
     definition: {
       openapi: '3.0.0',
@@ -35,7 +30,7 @@ module.exports = {
       },
       servers: [
         {
-          url: 'http://localhost:8000'
+          url: process.env.SWAGGER_URL || 'http://localhost:8000'
         }
       ],
       components: {

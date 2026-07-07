@@ -133,15 +133,19 @@ static int http_post(const char* url, const char* post_data, const char* token, 
             return -1;
         }
         
-        char *data_ptr = NX_PACKET_DATA_POINTER(response_packet);
-        ULONG packet_len = NX_PACKET_LENGTH(response_packet);
+        ULONG packet_len;
+        nx_packet_length_get(response_packet, &packet_len);
         
-        for (ULONG i = 0; i < packet_len && total_read < response_size - 1; i++)
+        ULONG bytes_read;
+        char data_buffer[PAYLOAD_SIZE];
+        nx_packet_data_retrieve(response_packet, data_buffer, &bytes_read);
+        
+        for (ULONG i = 0; i < bytes_read && total_read < response_size - 1; i++)
         {
             if (!header_found)
             {
-                if (i + 3 < packet_len && data_ptr[i] == '\r' && data_ptr[i+1] == '\n' && 
-                    data_ptr[i+2] == '\r' && data_ptr[i+3] == '\n')
+                if (i + 3 < bytes_read && data_buffer[i] == '\r' && data_buffer[i+1] == '\n' && 
+                    data_buffer[i+2] == '\r' && data_buffer[i+3] == '\n')
                 {
                     header_found = 1;
                     i += 3;
@@ -150,7 +154,7 @@ static int http_post(const char* url, const char* post_data, const char* token, 
             }
             else
             {
-                response[total_read++] = data_ptr[i];
+                response[total_read++] = data_buffer[i];
             }
         }
         
@@ -242,15 +246,19 @@ static int http_get(const char* url, const char* token, char* response, int resp
             break;
         }
         
-        char *data_ptr = NX_PACKET_DATA_POINTER(response_packet);
-        ULONG packet_len = NX_PACKET_LENGTH(response_packet);
+        ULONG packet_len;
+        nx_packet_length_get(response_packet, &packet_len);
         
-        for (ULONG i = 0; i < packet_len && total_read < response_size - 1; i++)
+        ULONG bytes_read;
+        char data_buffer[PAYLOAD_SIZE];
+        nx_packet_data_retrieve(response_packet, data_buffer, &bytes_read);
+        
+        for (ULONG i = 0; i < bytes_read && total_read < response_size - 1; i++)
         {
             if (!header_found)
             {
-                if (i + 3 < packet_len && data_ptr[i] == '\r' && data_ptr[i+1] == '\n' && 
-                    data_ptr[i+2] == '\r' && data_ptr[i+3] == '\n')
+                if (i + 3 < bytes_read && data_buffer[i] == '\r' && data_buffer[i+1] == '\n' && 
+                    data_buffer[i+2] == '\r' && data_buffer[i+3] == '\n')
                 {
                     header_found = 1;
                     i += 3;
@@ -259,7 +267,7 @@ static int http_get(const char* url, const char* token, char* response, int resp
             }
             else
             {
-                response[total_read++] = data_ptr[i];
+                response[total_read++] = data_buffer[i];
             }
         }
         

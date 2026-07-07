@@ -20,7 +20,7 @@
 
 #include "nx_stm32_phy_driver.h"
 #include "nx_stm32_eth_config.h"
-#include "./YT8512C/yt8512c.h"
+#include "yt8512c.h"
 
 int32_t nx_eth_phy_init(void)
 {

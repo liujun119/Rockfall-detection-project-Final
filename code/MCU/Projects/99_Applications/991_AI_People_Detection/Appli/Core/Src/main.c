@@ -1,20 +1,20 @@
 /* USER CODE BEGIN Header */
 /**
-  ******************************************************************************
-  * @file           : main.c
-  * @brief          : Main program body
-  ******************************************************************************
-  * 
-  *
-  * Copyright (c) 2025 STMicroelectronics.
-  * All rights reserved.
-  *
-  * This software is licensed under terms that can be found in the LICENSE file
-  * in the root directory of this software component.
-  * If no LICENSE file comes with this software, it is provided AS-IS.
-  *
-  ******************************************************************************
-  */
+ ******************************************************************************
+ * @file           : main.c
+ * @brief          : Main program body
+ ******************************************************************************
+ *
+ *
+ * Copyright (c) 2025 STMicroelectronics.
+ * All rights reserved.
+ *
+ * This software is licensed under terms that can be found in the LICENSE file
+ * in the root directory of this software component.
+ * If no LICENSE file comes with this software, it is provided AS-IS.
+ *
+ ******************************************************************************
+ */
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
@@ -22,6 +22,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #define BSP_UART_RX_DISABLE
+#include <string.h>
 #include "tx_api.h"
 #include "tx_initialize.h"
 #ifdef DEBUG
@@ -47,7 +48,9 @@
 
 /* Private macro -------------------------------------------------------------*/
 /* USER CODE BEGIN PM */
-
+#define PKG_HEADER 0x54
+#define PKG_VER_LEN 0x2C
+#define POINT_PER_PACK 12
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
@@ -73,26 +76,64 @@ static TX_THREAD main_thread;
 static UCHAR main_thread_stack[4096];
 
 #define SCAN_POINTS 360
-static uint16_t g_lidar_map[SCAN_POINTS];
+// static uint16_t g_lidar_map[SCAN_POINTS];
+
+LD19_Point_T g_lidar_pkg[POINT_PER_PACK] = {0};
+
+// static void OnFrame(const LD19_Frame_T *f)
+//{
+//   int32_t diff = (int32_t)f->end_angle - (int32_t)f->start_angle;
+//   if (diff <= 0) diff += 36000;
+//
+//   uint8_t n = (uint8_t)(f->ver_len & 0x1F);
+//   if (n < 2 || n > 12) n = 12;
+//
+//   for (uint8_t i = 0; i < n; i++) {
+//       uint16_t deg = (uint16_t)(f->start_angle + (diff * i / (n - 1))) / 100 % 360;
+//       g_lidar_map[deg] = f->points[i].distance;
+//   }
+// }
 
 static void OnFrame(const LD19_Frame_T *f)
 {
-    int32_t diff = (int32_t)f->end_angle - (int32_t)f->start_angle;
-    if (diff <= 0) diff += 36000;
+  uint16_t startAngle = f->start_angle;
+  uint16_t endAngle = f->end_angle;
 
-    uint8_t n = (uint8_t)(f->ver_len & 0x1F);
-    if (n < 2 || n > 12) n = 12;
+  /* Calculate angle step */
+  float angleStep = 0;
+  if (POINT_PER_PACK > 1)
+  {
+    int32_t angleDiff = ((int32_t)endAngle + 36000 - (int32_t)startAngle) % 36000;
+    angleStep = (float)angleDiff / (POINT_PER_PACK - 1);
+  }
 
-    for (uint8_t i = 0; i < n; i++) {
-        uint16_t deg = (uint16_t)(f->start_angle + (diff * i / (n - 1))) / 100 % 360;
-        g_lidar_map[deg] = f->points[i].distance;
+  /* Parse measurement points */
+  memset(g_lidar_pkg, 0, sizeof(g_lidar_pkg));
+
+  for (uint8_t i = 0; i < POINT_PER_PACK; i++)
+  {
+    uint16_t distance = f->points[i].distance;
+    uint8_t intensity = f->points[i].intensity;
+    float angle = startAngle * 0.01 + angleStep * i * 0.01;
+    /* Ensure angle is within 0-360 degrees range */
+    while (angle >= 360.0)
+    {
+      angle -= 360.0;
     }
+    while (angle < 0.0)
+    {
+      angle += 360.0;
+    }
+    g_lidar_pkg[i].angle_deg = angle;
+    g_lidar_pkg[i].distance = distance;
+    g_lidar_pkg[i].intensity = intensity;
+  }
 }
 
 uint16_t LD19_GetDistance(uint16_t angle)
 {
-    if (angle >= 360) return 0;
-    return g_lidar_map[angle];
+  //    if (angle >= 360) return 0;
+  //    return g_lidar_map[angle];
 }
 
 /* USER CODE END PV */
@@ -120,9 +161,9 @@ static void low_power_clock_config(void);
 /* USER CODE END 0 */
 
 /**
-  * @brief  The application entry point.
-  * @retval int
-  */
+ * @brief  The application entry point.
+ * @retval int
+ */
 int main(void)
 {
 
@@ -150,68 +191,46 @@ int main(void)
   MX_GPIO_Init();
   MX_USART1_UART_Init();
   SystemIsolation_Config();
-    /* USER CODE END 2 */
-  //led_init();		/*初始化LED*/
-  uart_init(921600);	/*初始化串口*/
+  /* USER CODE END 2 */
+  // led_init();		/*初始化LED*/
+  uart_init(921600); /*初始化串口*/
   //--LD19驱动初始化
   uint32_t last_print = 0;
-  if (LD19_Init (&huart1) != LD19_OK)		//<改成你项目的句柄
-  	while(1);
+  if (LD19_Init(&huart1) != LD19_OK) //<改成你项目的句柄
+    while (1)
+      ;
 
-  	LD19_RegisterFrameCallback(OnFrame);
+  LD19_RegisterFrameCallback(OnFrame);
   //	uint32_t last=0;
 
-//  while(1)
-//  {
-//	  LD19_Poll();
-//
-//	 //	  if (HAL_GetTick() - last_print > 10) {
-//	 //	  last_print = HAL_GetTick();
-//	 	  uint32_t f, e, s, t;
-//	 	  LD19_GetStats(&f, &e, &s, &t);
-//	 	  printf("F:%lu E:%lu | Front: %d mm\r\n", f, e, LD19_GetDistance(90));
-//  }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  //  while(1)
+  //  {
+  //	  LD19_Poll();
+  //
+  //	 //	  if (HAL_GetTick() - last_print > 10) {
+  //	 //	  last_print = HAL_GetTick();
+  //	 	  uint32_t f, e, s, t;
+  //	 	  LD19_GetStats(&f, &e, &s, &t);
+  //	 	  printf("F:%lu E:%lu | Front: %d mm\r\n", f, e, LD19_GetDistance(90));
+  //  }
 
   _tx_initialize_kernel_setup();
   tx_kernel_enter();
 
-//#ifdef DEBUG
-//  sys_clock_config_debug();
-//#endif
+  // #ifdef DEBUG
+  //   sys_clock_config_debug();
+  // #endif
   /* USER CODE END Init */
 
   /* Update SystemCoreClock variable */
   SystemCoreClockUpdate();
 
   /* USER CODE BEGIN SysInit */
-//#ifdef DEBUG
-//MX_XSPI1_Init();
-//HyperRAM_Init(&HyperRAMObject, &hxspi1);
-//HyperRAM_EnableMemoryMappedMode(&HyperRAMObject);
-//#endif
+  // #ifdef DEBUG
+  // MX_XSPI1_Init();
+  // HyperRAM_Init(&HyperRAMObject, &hxspi1);
+  // HyperRAM_EnableMemoryMappedMode(&HyperRAMObject);
+  // #endif
   /* USER CODE END SysInit */
 
   /* Initialize all configured peripherals */
@@ -223,16 +242,15 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-
   }
   /* USER CODE END 3 */
 }
 
 /**
-  * @brief DMA2D Initialization Function
-  * @param None
-  * @retval None
-  */
+ * @brief DMA2D Initialization Function
+ * @param None
+ * @retval None
+ */
 void MX_DMA2D_Init(void)
 {
 
@@ -254,14 +272,13 @@ void MX_DMA2D_Init(void)
   /* USER CODE BEGIN DMA2D_Init 2 */
 
   /* USER CODE END DMA2D_Init 2 */
-
 }
 
 /**
-  * @brief I2C2 Initialization Function
-  * @param None
-  * @retval None
-  */
+ * @brief I2C2 Initialization Function
+ * @param None
+ * @retval None
+ */
 void MX_I2C2_Init(void)
 {
 
@@ -287,14 +304,14 @@ void MX_I2C2_Init(void)
   }
 
   /** Configure Analogue filter
-  */
+   */
   if (HAL_I2CEx_ConfigAnalogFilter(&hi2c2, I2C_ANALOGFILTER_ENABLE) != HAL_OK)
   {
     Error_Handler();
   }
 
   /** Configure Digital filter
-  */
+   */
   if (HAL_I2CEx_ConfigDigitalFilter(&hi2c2, 0) != HAL_OK)
   {
     Error_Handler();
@@ -302,14 +319,13 @@ void MX_I2C2_Init(void)
   /* USER CODE BEGIN I2C2_Init 2 */
 
   /* USER CODE END I2C2_Init 2 */
-
 }
 
 /**
-  * @brief LTDC Initialization Function
-  * @param None
-  * @retval None
-  */
+ * @brief LTDC Initialization Function
+ * @param None
+ * @retval None
+ */
 void MX_LTDC_Init(void)
 {
 
@@ -384,14 +400,13 @@ void MX_LTDC_Init(void)
   /* USER CODE BEGIN LTDC_Init 2 */
 
   /* USER CODE END LTDC_Init 2 */
-
 }
 
 /**
-  * @brief RAMCFG Initialization Function
-  * @param None
-  * @retval None
-  */
+ * @brief RAMCFG Initialization Function
+ * @param None
+ * @retval None
+ */
 static void MX_RAMCFG_Init(void)
 {
 
@@ -404,7 +419,7 @@ static void MX_RAMCFG_Init(void)
   /* USER CODE END RAMCFG_Init 1 */
 
   /** Initialize RAMCFG SRAM3
-  */
+   */
   hramcfg_SRAM3.Instance = RAMCFG_SRAM3_AXI;
   if (HAL_RAMCFG_Init(&hramcfg_SRAM3) != HAL_OK)
   {
@@ -412,7 +427,7 @@ static void MX_RAMCFG_Init(void)
   }
 
   /** Initialize RAMCFG SRAM4
-  */
+   */
   hramcfg_SRAM4.Instance = RAMCFG_SRAM4_AXI;
   if (HAL_RAMCFG_Init(&hramcfg_SRAM4) != HAL_OK)
   {
@@ -420,7 +435,7 @@ static void MX_RAMCFG_Init(void)
   }
 
   /** Initialize RAMCFG SRAM5
-  */
+   */
   hramcfg_SRAM5.Instance = RAMCFG_SRAM5_AXI;
   if (HAL_RAMCFG_Init(&hramcfg_SRAM5) != HAL_OK)
   {
@@ -428,7 +443,7 @@ static void MX_RAMCFG_Init(void)
   }
 
   /** Initialize RAMCFG SRAM6
-  */
+   */
   hramcfg_SRAM6.Instance = RAMCFG_SRAM6_AXI;
   if (HAL_RAMCFG_Init(&hramcfg_SRAM6) != HAL_OK)
   {
@@ -441,15 +456,14 @@ static void MX_RAMCFG_Init(void)
   HAL_RAMCFG_EnableAXISRAM(&hramcfg_SRAM6);
 
   /* USER CODE END RAMCFG_Init 2 */
-
 }
 
 /**
-  * @brief RIF Initialization Function
-  * @param None
-  * @retval None
-  */
-  static void SystemIsolation_Config(void)
+ * @brief RIF Initialization Function
+ * @param None
+ * @retval None
+ */
+static void SystemIsolation_Config(void)
 {
 
   /* USER CODE BEGIN RIF_Init 0 */
@@ -470,67 +484,66 @@ static void MX_RAMCFG_Init(void)
   HAL_RIF_RIMC_ConfigMasterAttributes(RIF_MASTER_INDEX_NPU, &RIMC_master);
 
   /*RISUP configuration*/
-  HAL_RIF_RISC_SetSlaveSecureAttributes(RIF_RISC_PERIPH_INDEX_DCMIPP , RIF_ATTRIBUTE_SEC | RIF_ATTRIBUTE_PRIV);
-  HAL_RIF_RISC_SetSlaveSecureAttributes(RIF_RISC_PERIPH_INDEX_DMA2D , RIF_ATTRIBUTE_SEC | RIF_ATTRIBUTE_PRIV);
-  HAL_RIF_RISC_SetSlaveSecureAttributes(RIF_RISC_PERIPH_INDEX_LTDC , RIF_ATTRIBUTE_SEC | RIF_ATTRIBUTE_PRIV);
-  HAL_RIF_RISC_SetSlaveSecureAttributes(RIF_RISC_PERIPH_INDEX_LTDCL1 , RIF_ATTRIBUTE_SEC | RIF_ATTRIBUTE_PRIV);
-  HAL_RIF_RISC_SetSlaveSecureAttributes(RIF_RISC_PERIPH_INDEX_LTDCL2 , RIF_ATTRIBUTE_SEC | RIF_ATTRIBUTE_PRIV);
-  HAL_RIF_RISC_SetSlaveSecureAttributes(RIF_RISC_PERIPH_INDEX_NPU , RIF_ATTRIBUTE_SEC | RIF_ATTRIBUTE_PRIV);
+  HAL_RIF_RISC_SetSlaveSecureAttributes(RIF_RISC_PERIPH_INDEX_DCMIPP, RIF_ATTRIBUTE_SEC | RIF_ATTRIBUTE_PRIV);
+  HAL_RIF_RISC_SetSlaveSecureAttributes(RIF_RISC_PERIPH_INDEX_DMA2D, RIF_ATTRIBUTE_SEC | RIF_ATTRIBUTE_PRIV);
+  HAL_RIF_RISC_SetSlaveSecureAttributes(RIF_RISC_PERIPH_INDEX_LTDC, RIF_ATTRIBUTE_SEC | RIF_ATTRIBUTE_PRIV);
+  HAL_RIF_RISC_SetSlaveSecureAttributes(RIF_RISC_PERIPH_INDEX_LTDCL1, RIF_ATTRIBUTE_SEC | RIF_ATTRIBUTE_PRIV);
+  HAL_RIF_RISC_SetSlaveSecureAttributes(RIF_RISC_PERIPH_INDEX_LTDCL2, RIF_ATTRIBUTE_SEC | RIF_ATTRIBUTE_PRIV);
+  HAL_RIF_RISC_SetSlaveSecureAttributes(RIF_RISC_PERIPH_INDEX_NPU, RIF_ATTRIBUTE_SEC | RIF_ATTRIBUTE_PRIV);
 
   /* RIF-Aware IPs Config */
 
   /* set up PWR configuration */
-  HAL_PWR_ConfigAttributes(PWR_ITEM_0,PWR_SEC_NPRIV);
+  HAL_PWR_ConfigAttributes(PWR_ITEM_0, PWR_SEC_NPRIV);
 
   /* set up GPIO configuration */
-  HAL_GPIO_ConfigPinAttributes(GPIOA,GPIO_PIN_3,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPIOD,GPIO_PIN_4,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPIOD,GPIO_PIN_14,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPIOE,GPIO_PIN_5,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPIOE,GPIO_PIN_6,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPIOE,GPIO_PIN_10,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPIOG,GPIO_PIN_4,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPIOG,GPIO_PIN_6,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPIOG,GPIO_PIN_10,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPION,GPIO_PIN_0,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPION,GPIO_PIN_1,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPION,GPIO_PIN_2,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPION,GPIO_PIN_3,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPION,GPIO_PIN_4,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPION,GPIO_PIN_5,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPION,GPIO_PIN_6,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPION,GPIO_PIN_8,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPION,GPIO_PIN_9,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPION,GPIO_PIN_10,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPION,GPIO_PIN_11,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPIOO,GPIO_PIN_0,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPIOO,GPIO_PIN_2,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPIOO,GPIO_PIN_4,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPIOO,GPIO_PIN_5,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPIOP,GPIO_PIN_0,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPIOP,GPIO_PIN_1,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPIOP,GPIO_PIN_2,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPIOP,GPIO_PIN_3,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPIOP,GPIO_PIN_4,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPIOP,GPIO_PIN_5,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPIOP,GPIO_PIN_6,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
-  HAL_GPIO_ConfigPinAttributes(GPIOP,GPIO_PIN_7,GPIO_PIN_SEC|GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOA, GPIO_PIN_3, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOD, GPIO_PIN_4, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOD, GPIO_PIN_14, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOE, GPIO_PIN_5, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOE, GPIO_PIN_6, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOE, GPIO_PIN_10, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOG, GPIO_PIN_4, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOG, GPIO_PIN_6, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOG, GPIO_PIN_10, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPION, GPIO_PIN_0, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPION, GPIO_PIN_1, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPION, GPIO_PIN_2, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPION, GPIO_PIN_3, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPION, GPIO_PIN_4, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPION, GPIO_PIN_5, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPION, GPIO_PIN_6, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPION, GPIO_PIN_8, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPION, GPIO_PIN_9, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPION, GPIO_PIN_10, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPION, GPIO_PIN_11, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOO, GPIO_PIN_0, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOO, GPIO_PIN_2, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOO, GPIO_PIN_4, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOO, GPIO_PIN_5, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOP, GPIO_PIN_0, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOP, GPIO_PIN_1, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOP, GPIO_PIN_2, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOP, GPIO_PIN_3, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOP, GPIO_PIN_4, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOP, GPIO_PIN_5, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOP, GPIO_PIN_6, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOP, GPIO_PIN_7, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
 
   /* USER CODE BEGIN RIF_Init 1 */
-  HAL_RIF_RISC_SetSlaveSecureAttributes(RIF_RISC_PERIPH_INDEX_CSI , RIF_ATTRIBUTE_SEC | RIF_ATTRIBUTE_PRIV);
+  HAL_RIF_RISC_SetSlaveSecureAttributes(RIF_RISC_PERIPH_INDEX_CSI, RIF_ATTRIBUTE_SEC | RIF_ATTRIBUTE_PRIV);
 
   /* USER CODE END RIF_Init 1 */
   /* USER CODE BEGIN RIF_Init 2 */
 
   /* USER CODE END RIF_Init 2 */
-
 }
 
 /**
-  * @brief USART1 Initialization Function
-  * @param None
-  * @retval None
-  */
+ * @brief USART1 Initialization Function
+ * @param None
+ * @retval None
+ */
 static void MX_USART1_UART_Init(void)
 {
 
@@ -571,14 +584,13 @@ static void MX_USART1_UART_Init(void)
   /* USER CODE BEGIN USART1_Init 2 */
 
   /* USER CODE END USART1_Init 2 */
-
 }
 
 /**
-  * @brief XSPI1 Initialization Function
-  * @param None
-  * @retval None
-  */
+ * @brief XSPI1 Initialization Function
+ * @param None
+ * @retval None
+ */
 void MX_XSPI1_Init(void)
 {
 
@@ -631,14 +643,13 @@ void MX_XSPI1_Init(void)
   /* USER CODE BEGIN XSPI1_Init 2 */
 
   /* USER CODE END XSPI1_Init 2 */
-
 }
 
 /**
-  * @brief XSPI2 Initialization Function
-  * @param None
-  * @retval None
-  */
+ * @brief XSPI2 Initialization Function
+ * @param None
+ * @retval None
+ */
 void MX_XSPI2_Init(void)
 {
 
@@ -682,19 +693,18 @@ void MX_XSPI2_Init(void)
   /* USER CODE BEGIN XSPI2_Init 2 */
 
   /* USER CODE END XSPI2_Init 2 */
-
 }
 
 /**
-  * @brief GPIO Initialization Function
-  * @param None
-  * @retval None
-  */
+ * @brief GPIO Initialization Function
+ * @param None
+ * @retval None
+ */
 static void MX_GPIO_Init(void)
 {
   GPIO_InitTypeDef GPIO_InitStruct = {0};
-/* USER CODE BEGIN MX_GPIO_Init_1 */
-/* USER CODE END MX_GPIO_Init_1 */
+  /* USER CODE BEGIN MX_GPIO_Init_1 */
+  /* USER CODE END MX_GPIO_Init_1 */
 
   /* GPIO Ports Clock Enable */
   __HAL_RCC_GPIOD_CLK_ENABLE();
@@ -712,7 +722,7 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_WritePin(GPIOE, GPIO_PIN_10, GPIO_PIN_SET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOG, GPIO_PIN_6|GPIO_PIN_4, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOG, GPIO_PIN_6 | GPIO_PIN_4, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOA, GPIO_PIN_3, GPIO_PIN_RESET);
@@ -728,7 +738,7 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
 
   /*Configure GPIO pins : PG6 PG4 */
-  GPIO_InitStruct.Pin = GPIO_PIN_6|GPIO_PIN_4;
+  GPIO_InitStruct.Pin = GPIO_PIN_6 | GPIO_PIN_4;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_PULLUP;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
@@ -748,8 +758,8 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
   HAL_GPIO_Init(GPIOG, &GPIO_InitStruct);
 
-/* USER CODE BEGIN MX_GPIO_Init_2 */
-/* USER CODE END MX_GPIO_Init_2 */
+  /* USER CODE BEGIN MX_GPIO_Init_2 */
+  /* USER CODE END MX_GPIO_Init_2 */
 }
 
 /* USER CODE BEGIN 4 */
@@ -826,7 +836,7 @@ static void system_clock_config(void)
   RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
 
   /** Configure the System Power Supply
-  */
+   */
   if (HAL_PWREx_ConfigSupply(PWR_SMPS_SUPPLY) != HAL_OK)
   {
     Error_Handler();
@@ -851,7 +861,7 @@ static void system_clock_config(void)
   */
   HAL_RCC_GetClockConfig(&RCC_ClkInitStruct);
   if ((RCC_ClkInitStruct.CPUCLKSource == RCC_CPUCLKSOURCE_IC1) ||
-     (RCC_ClkInitStruct.SYSCLKSource == RCC_SYSCLKSOURCE_IC2_IC6_IC11))
+      (RCC_ClkInitStruct.SYSCLKSource == RCC_SYSCLKSOURCE_IC2_IC6_IC11))
   {
     RCC_ClkInitStruct.ClockType = (RCC_CLOCKTYPE_CPUCLK | RCC_CLOCKTYPE_SYSCLK);
     RCC_ClkInitStruct.CPUCLKSource = RCC_CPUCLKSOURCE_HSI;
@@ -864,8 +874,8 @@ static void system_clock_config(void)
   }
 
   /** Initializes the RCC Oscillators according to the specified parameters
-  * in the RCC_OscInitTypeDef structure.
-  */
+   * in the RCC_OscInitTypeDef structure.
+   */
   RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_NONE;
   RCC_OscInitStruct.PLL1.PLLState = RCC_PLL_ON;
   RCC_OscInitStruct.PLL1.PLLSource = RCC_PLLSOURCE_HSI;
@@ -902,11 +912,8 @@ static void system_clock_config(void)
   }
 
   /** Initializes the CPU, AHB and APB buses clocks
-  */
-  RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_CPUCLK|RCC_CLOCKTYPE_HCLK
-                              |RCC_CLOCKTYPE_SYSCLK|RCC_CLOCKTYPE_PCLK1
-                              |RCC_CLOCKTYPE_PCLK2|RCC_CLOCKTYPE_PCLK5
-                              |RCC_CLOCKTYPE_PCLK4;
+   */
+  RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_CPUCLK | RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTYPE_PCLK2 | RCC_CLOCKTYPE_PCLK5 | RCC_CLOCKTYPE_PCLK4;
   RCC_ClkInitStruct.CPUCLKSource = RCC_CPUCLKSOURCE_IC1;
   RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_IC2_IC6_IC11;
   RCC_ClkInitStruct.AHBCLKDivider = RCC_HCLK_DIV2;
@@ -971,9 +978,9 @@ static void low_power_clock_config(void)
 /* USER CODE END 4 */
 
 /**
-  * @brief  This function is executed in case of error occurrence.
-  * @retval None
-  */
+ * @brief  This function is executed in case of error occurrence.
+ * @retval None
+ */
 void Error_Handler(void)
 {
   /* USER CODE BEGIN Error_Handler_Debug */
@@ -985,14 +992,14 @@ void Error_Handler(void)
   /* USER CODE END Error_Handler_Debug */
 }
 
-#ifdef  USE_FULL_ASSERT
+#ifdef USE_FULL_ASSERT
 /**
-  * @brief  Reports the name of the source file and the source line number
-  *         where the assert_param error has occurred.
-  * @param  file: pointer to the source file name
-  * @param  line: assert_param error line source number
-  * @retval None
-  */
+ * @brief  Reports the name of the source file and the source line number
+ *         where the assert_param error has occurred.
+ * @param  file: pointer to the source file name
+ * @param  line: assert_param error line source number
+ * @retval None
+ */
 void assert_failed(uint8_t *file, uint32_t line)
 {
   /* USER CODE BEGIN 6 */

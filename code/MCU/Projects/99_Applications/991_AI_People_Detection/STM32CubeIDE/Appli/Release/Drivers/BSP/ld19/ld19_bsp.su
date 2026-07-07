@@ -1,0 +1,16 @@
+../Drivers/BSP/ld19/ld19_bsp.c:73:22:CRC_Accum	0	static
+../Drivers/BSP/ld19/ld19_bsp.c:283:15:LD19_DeInit	8	static
+../Drivers/BSP/ld19/ld19_bsp.c:295:6:LD19_RegisterFrameCallback	0	static
+../Drivers/BSP/ld19/ld19_bsp.c:296:6:LD19_RegisterErrorCallback	0	static
+../Drivers/BSP/ld19/ld19_bsp.c:297:6:LD19_RegisterScanCallback	0	static
+../Drivers/BSP/ld19/ld19_bsp.c:315:21:LD19_GetLastFrame	0	static
+../Drivers/BSP/ld19/ld19_bsp.c:320:6:LD19_GetStats	8	static
+../Drivers/BSP/ld19/ld19_bsp.c:332:15:LD19_SelfTest	4	static
+../Drivers/BSP/ld19/ld19_bsp.c:351:17:LD19_GetTick	0	static
+../Drivers/BSP/ld19/ld19_bsp.c:136:6:LD19_RxIsr	24	static
+../Drivers/BSP/ld19/ld19_bsp.c:303:6:LD19_Poll	8	static
+../Drivers/BSP/ld19/ld19_bsp.c:352:13:LD19_DelayMs	0	static
+../Drivers/BSP/ld19/ld19_bsp.c:353:13:LD19_Log	0	static
+../Drivers/BSP/ld19/ld19_bsp.c:355:13:LD19_GPIO_Init	0	static
+../Drivers/BSP/ld19/ld19_bsp.c:248:15:LD19_Init	16	static
+../Drivers/BSP/ld19/ld19_bsp.c:359:13:LD19_GPIO_DeInit	0	static

@@ -29,6 +29,7 @@
 #include "tx_api.h"
 #include "cmw_camera.h"
 #include "ll_aton_runtime.h"
+#include "ld19_bsp.h"
 
 typedef struct {
     int32_t nb_detect;
@@ -73,6 +74,8 @@ static app_bqueue_t nn_input_queue;
 static uint8_t nn_output_buffers[2][ALIGN_VALUE(NN_BUFFER_OUT_SIZE, 32)] __attribute__((aligned(32)));
 static app_bqueue_t nn_output_queue;
 static const char *nn_classes_table[NN_CLASSES] = NN_CLASSES_TABLE;
+
+extern uint16_t LD19_GetDistance(uint16_t angle);
 
 static app_cpuload_t cpuload;
 
@@ -227,6 +230,7 @@ static VOID isp_thread_entry(ULONG id)
         tx_semaphore_get(&isp_semaphore, TX_WAIT_FOREVER);
 
         app_camera_isp_update();
+        LD19_Poll();
     }
 }
 
@@ -317,6 +321,10 @@ static void app_display_network_output(app_display_info_t *display_info)
     UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "Peoples");
     line_nb += 1;
     UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "%u", display_info->nb_detect);
+    line_nb += 2;
+    UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "Lidar Front");
+    line_nb += 1;
+    UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "%dmm", LD19_GetDistance(90));
 
     for (i = 0; i < display_info->nb_detect; i++)
     {

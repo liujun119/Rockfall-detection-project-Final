@@ -23,6 +23,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "cmw_camera.h"
+#include "ld19_bsp.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -42,7 +43,7 @@
 
 /* Private variables ---------------------------------------------------------*/
 /* USER CODE BEGIN PV */
-
+extern UART_HandleTypeDef huart1;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -205,6 +206,15 @@ void DCMIPP_IRQHandler(void)
 void CSI_IRQHandler(void)
 {
   HAL_DCMIPP_CSI_IRQHandler(CMW_CAMERA_GetDCMIPPHandle());
+}
+
+void USART1_IRQHandler(void)
+{
+  if (__HAL_UART_GET_FLAG(&huart1, UART_FLAG_RXNE)) {
+    uint8_t byte = (uint8_t)(huart1.Instance->RDR);
+    LD19_RxIsr(byte);
+  }
+  HAL_UART_IRQHandler(&huart1);
 }
 
 /* USER CODE END 1 */

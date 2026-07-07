@@ -1,6 +1,6 @@
 Middlewares/AI/Npu/Devices/STM32N6XX/npu_cache.o: \
- D:/Software_Package/Software_Package/Middlewares/AI/Npu/Devices/STM32N6XX/npu_cache.c \
- D:/Software_Package/Software_Package/Middlewares/AI/Npu/Devices/STM32N6XX/npu_cache.h \
+ D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Middlewares/AI/Npu/Devices/STM32N6XX/npu_cache.c \
+ D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Middlewares/AI/Npu/Devices/STM32N6XX/npu_cache.h \
  ../../../../../../STM32Cube_FW_N6_V1.0.0/Drivers/STM32N6xx_HAL_Driver/Inc/stm32n6xx_hal.h \
  ../../../Appli/Core/Inc/stm32n6xx_hal_conf.h \
  ../../../../../../STM32Cube_FW_N6_V1.0.0/Drivers/STM32N6xx_HAL_Driver/Inc/stm32n6xx_hal_rcc.h \
@@ -39,7 +39,7 @@ Middlewares/AI/Npu/Devices/STM32N6XX/npu_cache.o: \
  ../../../../../../STM32Cube_FW_N6_V1.0.0/Drivers/STM32N6xx_HAL_Driver/Inc/stm32n6xx_hal_uart.h \
  ../../../../../../STM32Cube_FW_N6_V1.0.0/Drivers/STM32N6xx_HAL_Driver/Inc/stm32n6xx_hal_uart_ex.h \
  ../../../../../../STM32Cube_FW_N6_V1.0.0/Drivers/STM32N6xx_HAL_Driver/Inc/stm32n6xx_hal_xspi.h
-D:/Software_Package/Software_Package/Middlewares/AI/Npu/Devices/STM32N6XX/npu_cache.h:
+D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Middlewares/AI/Npu/Devices/STM32N6XX/npu_cache.h:
 ../../../../../../STM32Cube_FW_N6_V1.0.0/Drivers/STM32N6xx_HAL_Driver/Inc/stm32n6xx_hal.h:
 ../../../Appli/Core/Inc/stm32n6xx_hal_conf.h:
 ../../../../../../STM32Cube_FW_N6_V1.0.0/Drivers/STM32N6xx_HAL_Driver/Inc/stm32n6xx_hal_rcc.h:

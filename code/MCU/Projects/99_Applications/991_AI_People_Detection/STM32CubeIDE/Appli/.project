@@ -366,6 +366,16 @@
 			<locationURI>PARENT-5-PROJECT_LOC/Drivers/BSP/UART/uart.c</locationURI>
 		</link>
 		<link>
+			<name>Drivers/BSP/Inc/ld19_bsp</name>
+			<type>2</type>
+			<locationURI>PARENT-5-PROJECT_LOC/Drivers/BSP/ld19_bsp</locationURI>
+		</link>
+		<link>
+			<name>Drivers/BSP/ld19_bsp/ld19_bsp.c</name>
+			<type>1</type>
+			<locationURI>PARENT-5-PROJECT_LOC/Drivers/BSP/ld19_bsp/ld19_bsp.c</locationURI>
+		</link>
+		<link>
 			<name>Middlewares/AI/Inc/AI</name>
 			<type>2</type>
 			<locationURI>PARENT-5-PROJECT_LOC/Middlewares/AI/Inc</locationURI>

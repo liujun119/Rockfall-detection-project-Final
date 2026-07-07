@@ -62,6 +62,7 @@
 								</option>
 								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths.1109389528" name="Include paths (-I)" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths" useByScannerDiscovery="false" valueType="includePath">
 									<listOptionValue builtIn="false" value="../../../Appli/Core/Inc"/>
+									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Drivers/BSP/ld19_bsp}&quot;"/>
 									<listOptionValue builtIn="false" value="../../../Secure_nsclib"/>
 									<listOptionValue builtIn="false" value="../../../../../../STM32Cube_FW_N6_V1.0.0/Drivers/STM32N6xx_HAL_Driver/Inc"/>
 									<listOptionValue builtIn="false" value="../../../../../../STM32Cube_FW_N6_V1.0.0/Drivers/CMSIS/Device/ST/STM32N6xx/Include"/>
@@ -73,6 +74,7 @@
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Drivers/BSP/Inc/LCD}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Drivers/BSP/Inc/BUS}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Drivers/BSP/Inc/UART}&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Drivers/BSP/inc/ld19_bsp}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Drivers/CMSIS/DSP/Inc/DSP}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares/ThreadX/Inc/Ports}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares/ThreadX/Inc/Common}&quot;"/>
@@ -91,6 +93,7 @@
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares/STM32_VISION_MODELS_PP/Inc/STM32_VISION_MODELS_PP}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Utilities/lcd/Inc/lcd}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Model/Inc/Model}&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;D:\liujun\Lidar\railway-rockfall-detection\code\MCU\Drivers\BSP\ld19_bsp&quot;"/>
 								</option>
 								<inputType id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c.1103237511" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c"/>
 							</tool>
@@ -130,6 +133,7 @@
 					</folderInfo>
 					<sourceEntries>
 						<entry excluding="Middlewares/AI/Lib|Drivers/CMSIS/DSP/Inc|Middlewares/STM32_VISION_MODELS_PP/Inc|Middlewares/AI/Inc|Model/Inc|Middlewares/STM32_MW_ISP/Lib|Application/User/STM32_MW_ISP/Inc|Middlewares/STM32_MW_ISP/Inc|Application/User/STM32_MW_CAMERA/Inc|Middlewares/STM32_MW_CAMERA/Inc|Utilities/lcd/Inc|Middlewares/ThreadX/Inc|Application/User/ThreadX/Inc|Drivers/BSP/Inc" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
+						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Drivers/BSP/ld19_bsp"/>
 					</sourceEntries>
 				</configuration>
 			</storageModule>
@@ -223,6 +227,8 @@
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares/STM32_VISION_MODELS_PP/Inc/STM32_VISION_MODELS_PP}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Utilities/lcd/Inc/lcd}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Model/Inc/Model}&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Drivers/BSP/inc/ld19_bsp}&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;D:\liujun\Lidar\railway-rockfall-detection\code\MCU\Drivers\BSP\ld19_bsp&quot;"/>
 								</option>
 								<inputType id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c.1946987555" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c"/>
 							</tool>
@@ -262,6 +268,7 @@
 					</folderInfo>
 					<sourceEntries>
 						<entry excluding="Middlewares/AI/Lib|Drivers/CMSIS/DSP/Inc|Middlewares/STM32_VISION_MODELS_PP/Inc|Middlewares/AI/Inc|Model/Inc|Middlewares/STM32_MW_ISP/Lib|Application/User/STM32_MW_ISP/Inc|Middlewares/STM32_MW_ISP/Inc|Application/User/STM32_MW_CAMERA/Inc|Middlewares/STM32_MW_CAMERA/Inc|Utilities/lcd/Inc|Middlewares/ThreadX/Inc|Application/User/ThreadX/Inc|Drivers/BSP/Inc" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
+						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Drivers/BSP/ld19_bsp"/>
 					</sourceEntries>
 				</configuration>
 			</storageModule>

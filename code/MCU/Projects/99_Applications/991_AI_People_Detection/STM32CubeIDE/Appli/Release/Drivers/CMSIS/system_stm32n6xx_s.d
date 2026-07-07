@@ -1,5 +1,5 @@
 Drivers/CMSIS/system_stm32n6xx_s.o: \
- D:/Software_Package/Software_Package/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/system_stm32n6xx_s.c \
+ D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/system_stm32n6xx_s.c \
  ../../../../../../STM32Cube_FW_N6_V1.0.0/Drivers/CMSIS/Device/ST/STM32N6xx/Include/stm32n6xx.h \
  ../../../../../../STM32Cube_FW_N6_V1.0.0/Drivers/CMSIS/Device/ST/STM32N6xx/Include/stm32n647xx.h \
  ../../../../../../STM32Cube_FW_N6_V1.0.0/Drivers/CMSIS/Include/core_cm55.h \

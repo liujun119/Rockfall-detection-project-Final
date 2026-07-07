@@ -23,6 +23,7 @@ RM := rm -rf
 -include Middlewares/AI/Npu/Devices/STM32N6XX/subdir.mk
 -include Drivers/STM32N6xx_HAL_Driver/subdir.mk
 -include Drivers/CMSIS/subdir.mk
+-include Drivers/BSP/ld19/subdir.mk
 -include Drivers/BSP/UART/subdir.mk
 -include Drivers/BSP/NORFlash/subdir.mk
 -include Drivers/BSP/LED/subdir.mk
@@ -84,8 +85,8 @@ all:
 main-build: 991_AI_People_Detection_Appli.elf secondary-outputs
 
 # Tool invocations
-991_AI_People_Detection_Appli.elf 991_AI_People_Detection_Appli.map: $(OBJS) $(USER_OBJS) D:\Software_Package\Software_Package\Projects\99_Applications\991_AI_People_Detection\STM32CubeIDE\Appli\STM32N647X0HXQ_ROMxspi2_RAMxspi1.ld makefile objects.list $(OPTIONAL_TOOL_DEPS)
-	arm-none-eabi-gcc -o "991_AI_People_Detection_Appli.elf" @"objects.list" $(USER_OBJS) $(LIBS) -mcpu=cortex-m55 -T"D:\Software_Package\Software_Package\Projects\99_Applications\991_AI_People_Detection\STM32CubeIDE\Appli\STM32N647X0HXQ_ROMxspi2_RAMxspi1.ld" --specs=nosys.specs -Wl,-Map="991_AI_People_Detection_Appli.map" -Wl,--gc-sections -static -Wl,--cmse-implib -Wl,--out-implib=./secure_nsclib.o -L"D:\Software_Package\Software_Package\Middlewares\STM32_MW_ISP\evision\Lib" -L"D:\Software_Package\Software_Package\Middlewares\AI\Lib\GCC\ARMCortexM55" -u _printf_float -Wl,--no-warn-rwx-segments --specs=nano.specs -mfpu=fpv5-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
+991_AI_People_Detection_Appli.elf 991_AI_People_Detection_Appli.map: $(OBJS) $(USER_OBJS) D:\liujun\Lidar\railway-rockfall-detection\code\MCU\Projects\99_Applications\991_AI_People_Detection\STM32CubeIDE\Appli\STM32N647X0HXQ_ROMxspi2_RAMxspi1.ld makefile objects.list $(OPTIONAL_TOOL_DEPS)
+	arm-none-eabi-gcc -o "991_AI_People_Detection_Appli.elf" @"objects.list" $(USER_OBJS) $(LIBS) -mcpu=cortex-m55 -T"D:\liujun\Lidar\railway-rockfall-detection\code\MCU\Projects\99_Applications\991_AI_People_Detection\STM32CubeIDE\Appli\STM32N647X0HXQ_ROMxspi2_RAMxspi1.ld" --specs=nosys.specs -Wl,-Map="991_AI_People_Detection_Appli.map" -Wl,--gc-sections -static -Wl,--cmse-implib -Wl,--out-implib=./secure_nsclib.o -L"D:\liujun\Lidar\railway-rockfall-detection\code\MCU\Middlewares\STM32_MW_ISP\evision\Lib" -L"D:\liujun\Lidar\railway-rockfall-detection\code\MCU\Middlewares\AI\Lib\GCC\ARMCortexM55" -u _printf_float -Wl,--no-warn-rwx-segments --specs=nano.specs -mfpu=fpv5-d16 -mfloat-abi=hard -mthumb -Wl,--start-group -lc -lm -Wl,--end-group
 	@echo 'Finished building target: $@'
 	@echo ' '
 
@@ -110,7 +111,7 @@ clean:
 	-@echo ' '
 
 post-build:
-	bash "../postbuild.sh" "D:\Program Files\STM32CubeIDE_2.2.0\STM32CubeIDE\plugins\com.st.stm32cube.ide.mcu.externaltools.cubeprogrammer.win32_2.2.500.202603051304\tools\bin"
+	bash "../postbuild.sh" "D:\program files\ST\STM32CubeIDE_2.2.0\STM32CubeIDE\plugins\com.st.stm32cube.ide.mcu.externaltools.cubeprogrammer.win32_2.2.500.202603051304\tools\bin"
 	-@echo ' '
 
 secondary-outputs: $(SIZE_OUTPUT) $(OBJDUMP_LIST) $(OBJCOPY_BIN)

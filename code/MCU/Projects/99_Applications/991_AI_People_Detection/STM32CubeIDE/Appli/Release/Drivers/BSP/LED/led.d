@@ -1,6 +1,6 @@
 Drivers/BSP/LED/led.o: \
- D:/Software_Package/Software_Package/Drivers/BSP/LED/led.c \
- D:/Software_Package/Software_Package/Drivers/BSP/LED/led.h \
+ D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Drivers/BSP/LED/led.c \
+ D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Drivers/BSP/LED/led.h \
  ../../../Appli/Core/Inc/main.h \
  ../../../../../../STM32Cube_FW_N6_V1.0.0/Drivers/STM32N6xx_HAL_Driver/Inc/stm32n6xx_hal.h \
  ../../../Appli/Core/Inc/stm32n6xx_hal_conf.h \
@@ -40,7 +40,7 @@ Drivers/BSP/LED/led.o: \
  ../../../../../../STM32Cube_FW_N6_V1.0.0/Drivers/STM32N6xx_HAL_Driver/Inc/stm32n6xx_hal_uart.h \
  ../../../../../../STM32Cube_FW_N6_V1.0.0/Drivers/STM32N6xx_HAL_Driver/Inc/stm32n6xx_hal_uart_ex.h \
  ../../../../../../STM32Cube_FW_N6_V1.0.0/Drivers/STM32N6xx_HAL_Driver/Inc/stm32n6xx_hal_xspi.h
-D:/Software_Package/Software_Package/Drivers/BSP/LED/led.h:
+D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Drivers/BSP/LED/led.h:
 ../../../Appli/Core/Inc/main.h:
 ../../../../../../STM32Cube_FW_N6_V1.0.0/Drivers/STM32N6xx_HAL_Driver/Inc/stm32n6xx_hal.h:
 ../../../Appli/Core/Inc/stm32n6xx_hal_conf.h:

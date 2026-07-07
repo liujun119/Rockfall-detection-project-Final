@@ -32,6 +32,7 @@ Drivers/BSP/LCD \
 Drivers/BSP/LED \
 Drivers/BSP/NORFlash \
 Drivers/BSP/UART \
+Drivers/BSP/ld19 \
 Drivers/CMSIS \
 Drivers/STM32N6xx_HAL_Driver \
 Middlewares/AI/Npu/Devices/STM32N6XX \

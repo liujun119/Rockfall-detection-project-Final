@@ -23,6 +23,7 @@
 "./Drivers/BSP/NORFlash/norflash_mx25um25645g.o"
 "./Drivers/BSP/NORFlash/norflash_xspi.o"
 "./Drivers/BSP/UART/uart.o"
+"./Drivers/BSP/ld19/ld19_bsp.o"
 "./Drivers/CMSIS/system_stm32n6xx_s.o"
 "./Drivers/STM32N6xx_HAL_Driver/stm32n6xx_hal.o"
 "./Drivers/STM32N6xx_HAL_Driver/stm32n6xx_hal_cacheaxi.o"

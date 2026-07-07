@@ -21,6 +21,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#define BSP_UART_RX_DISABLE
 #include "tx_api.h"
 #include "tx_initialize.h"
 #ifdef DEBUG
@@ -30,7 +31,8 @@
 #include "uart.h"
 #include "npu_cache.h"
 #include "app.h"
-
+#include "ld19_bsp.h"
+#include "ld19_port.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -69,6 +71,29 @@ XSPI_HandleTypeDef hxspi2;
 /* USER CODE BEGIN PV */
 static TX_THREAD main_thread;
 static UCHAR main_thread_stack[4096];
+
+#define SCAN_POINTS 360
+static uint16_t g_lidar_map[SCAN_POINTS];
+
+static void OnFrame(const LD19_Frame_T *f)
+{
+    int32_t diff = (int32_t)f->end_angle - (int32_t)f->start_angle;
+    if (diff <= 0) diff += 36000;
+
+    uint8_t n = (uint8_t)(f->ver_len & 0x1F);
+    if (n < 2 || n > 12) n = 12;
+
+    for (uint8_t i = 0; i < n; i++) {
+        uint16_t deg = (uint16_t)(f->start_angle + (diff * i / (n - 1))) / 100 % 360;
+        g_lidar_map[deg] = f->points[i].distance;
+    }
+}
+
+uint16_t LD19_GetDistance(uint16_t angle)
+{
+    if (angle >= 360) return 0;
+    return g_lidar_map[angle];
+}
 
 /* USER CODE END PV */
 
@@ -731,6 +756,12 @@ static VOID main_thread_entry(ULONG id)
   iac_config();
   npu_cache_config();
   low_power_clock_config();
+
+  if (LD19_Init(&huart1) != LD19_OK)
+  {
+    Error_Handler();
+  }
+  LD19_RegisterFrameCallback(OnFrame);
 
   app_run();
 }

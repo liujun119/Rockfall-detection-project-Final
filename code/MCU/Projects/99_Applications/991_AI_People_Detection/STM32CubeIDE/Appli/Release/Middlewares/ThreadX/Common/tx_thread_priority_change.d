@@ -1,14 +1,14 @@
 Middlewares/ThreadX/Common/tx_thread_priority_change.o: \
- D:/Software_Package/Software_Package/Middlewares/THREADX/common/src/tx_thread_priority_change.c \
- D:/Software_Package/Software_Package/Middlewares/THREADX/common/inc/tx_api.h \
- D:/Software_Package/Software_Package/Middlewares/THREADX/ports/cortex_m55/gnu/inc/tx_port.h \
- D:/Software_Package/Software_Package/Projects/99_Applications/991_AI_People_Detection/Appli/ThreadX/App/tx_user.h \
- D:/Software_Package/Software_Package/Middlewares/THREADX/utility/execution_profile_kit/tx_execution_profile.h \
- D:/Software_Package/Software_Package/Middlewares/THREADX/common/inc/tx_trace.h \
- D:/Software_Package/Software_Package/Middlewares/THREADX/common/inc/tx_thread.h
-D:/Software_Package/Software_Package/Middlewares/THREADX/common/inc/tx_api.h:
-D:/Software_Package/Software_Package/Middlewares/THREADX/ports/cortex_m55/gnu/inc/tx_port.h:
-D:/Software_Package/Software_Package/Projects/99_Applications/991_AI_People_Detection/Appli/ThreadX/App/tx_user.h:
-D:/Software_Package/Software_Package/Middlewares/THREADX/utility/execution_profile_kit/tx_execution_profile.h:
-D:/Software_Package/Software_Package/Middlewares/THREADX/common/inc/tx_trace.h:
-D:/Software_Package/Software_Package/Middlewares/THREADX/common/inc/tx_thread.h:
+ D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Middlewares/THREADX/common/src/tx_thread_priority_change.c \
+ D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Middlewares/THREADX/common/inc/tx_api.h \
+ D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Middlewares/THREADX/ports/cortex_m55/gnu/inc/tx_port.h \
+ D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Projects/99_Applications/991_AI_People_Detection/Appli/ThreadX/App/tx_user.h \
+ D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Middlewares/THREADX/utility/execution_profile_kit/tx_execution_profile.h \
+ D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Middlewares/THREADX/common/inc/tx_trace.h \
+ D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Middlewares/THREADX/common/inc/tx_thread.h
+D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Middlewares/THREADX/common/inc/tx_api.h:
+D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Middlewares/THREADX/ports/cortex_m55/gnu/inc/tx_port.h:
+D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Projects/99_Applications/991_AI_People_Detection/Appli/ThreadX/App/tx_user.h:
+D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Middlewares/THREADX/utility/execution_profile_kit/tx_execution_profile.h:
+D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Middlewares/THREADX/common/inc/tx_trace.h:
+D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Middlewares/THREADX/common/inc/tx_thread.h:

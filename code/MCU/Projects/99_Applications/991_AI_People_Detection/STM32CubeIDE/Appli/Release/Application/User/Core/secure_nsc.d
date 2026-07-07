@@ -1,5 +1,5 @@
 Application/User/Core/secure_nsc.o: \
- D:/Software_Package/Software_Package/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/secure_nsc.c \
+ D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/secure_nsc.c \
  ../../../Appli/Core/Inc/main.h \
  ../../../../../../STM32Cube_FW_N6_V1.0.0/Drivers/STM32N6xx_HAL_Driver/Inc/stm32n6xx_hal.h \
  ../../../Appli/Core/Inc/stm32n6xx_hal_conf.h \

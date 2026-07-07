@@ -32,6 +32,7 @@
 #include "uart.h"
 #include "npu_cache.h"
 #include "app.h"
+#include "app_lidar.h"
 #include "ld19_bsp.h"
 #include "ld19_port.h"
 /* USER CODE END Includes */
@@ -48,9 +49,6 @@
 
 /* Private macro -------------------------------------------------------------*/
 /* USER CODE BEGIN PM */
-#define PKG_HEADER 0x54
-#define PKG_VER_LEN 0x2C
-#define POINT_PER_PACK 12
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
@@ -78,7 +76,7 @@ static UCHAR main_thread_stack[4096];
 #define SCAN_POINTS 360
 // static uint16_t g_lidar_map[SCAN_POINTS];
 
-LD19_Point_T g_lidar_pkg[POINT_PER_PACK] = {0};
+LD19_Frame_T g_lidar_raw_frame = {0};
 
 // static void OnFrame(const LD19_Frame_T *f)
 //{
@@ -96,38 +94,8 @@ LD19_Point_T g_lidar_pkg[POINT_PER_PACK] = {0};
 
 static void OnFrame(const LD19_Frame_T *f)
 {
-  uint16_t startAngle = f->start_angle;
-  uint16_t endAngle = f->end_angle;
-
-  /* Calculate angle step */
-  float angleStep = 0;
-  if (POINT_PER_PACK > 1)
-  {
-    int32_t angleDiff = ((int32_t)endAngle + 36000 - (int32_t)startAngle) % 36000;
-    angleStep = (float)angleDiff / (POINT_PER_PACK - 1);
-  }
-
-  /* Parse measurement points */
-  memset(g_lidar_pkg, 0, sizeof(g_lidar_pkg));
-
-  for (uint8_t i = 0; i < POINT_PER_PACK; i++)
-  {
-    uint16_t distance = f->points[i].distance;
-    uint8_t intensity = f->points[i].intensity;
-    float angle = startAngle * 0.01 + angleStep * i * 0.01;
-    /* Ensure angle is within 0-360 degrees range */
-    while (angle >= 360.0)
-    {
-      angle -= 360.0;
-    }
-    while (angle < 0.0)
-    {
-      angle += 360.0;
-    }
-    g_lidar_pkg[i].angle_deg = angle;
-    g_lidar_pkg[i].distance = distance;
-    g_lidar_pkg[i].intensity = intensity;
-  }
+  memcpy(&g_lidar_raw_frame, f, sizeof(LD19_Frame_T));
+  tx_semaphore_put(&lidar_data_ready);
 }
 
 uint16_t LD19_GetDistance(uint16_t angle)

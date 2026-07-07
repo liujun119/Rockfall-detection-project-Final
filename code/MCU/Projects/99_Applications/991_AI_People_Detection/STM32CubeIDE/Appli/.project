@@ -256,6 +256,11 @@
 			<locationURI>PARENT-2-PROJECT_LOC/Appli/Core/Src/app_postprocess.c</locationURI>
 		</link>
 		<link>
+			<name>Application/User/Core/app_lidar.c</name>
+			<type>1</type>
+			<locationURI>PARENT-2-PROJECT_LOC/Appli/Core/Src/app_lidar.c</locationURI>
+		</link>
+		<link>
 			<name>Application/User/Core/main.c</name>
 			<type>1</type>
 			<locationURI>PARENT-2-PROJECT_LOC/Appli/Core/Src/main.c</locationURI>

@@ -26,6 +26,7 @@
 #include "app_bqueue.h"
 #include "app_cpuload.h"
 #include "app_postprocess.h"
+#include "app_lidar.h"
 #include "tx_api.h"
 #include "cmw_camera.h"
 #include "ll_aton_runtime.h"
@@ -60,11 +61,14 @@ static TX_THREAD dp_thread;
 static UCHAR dp_thread_stack[4096];
 static TX_THREAD isp_thread;
 static UCHAR isp_thread_stack[4096];
+static TX_THREAD lidar_thread;
+static UCHAR lidar_thread_stack[4096];
 
 static VOID nn_thread_entry(ULONG id);
 static VOID pp_thread_entry(ULONG id);
 static VOID dp_thread_entry(ULONG id);
 static VOID isp_thread_entry(ULONG id);
+static VOID lidar_thread_entry(ULONG id);
 
 static app_display_t display;
 
@@ -91,6 +95,7 @@ void app_run(void)
 
     tx_semaphore_create(&isp_semaphore, NULL, 0);
     tx_semaphore_create(&display.update, NULL, 0);
+    tx_semaphore_create(&lidar_data_ready, NULL, 0);
     tx_mutex_create(&display.lock, NULL, TX_INHERIT);
 
     app_camera_display_pipe_start(app_lcd_get_bg_buffer(), CMW_MODE_CONTINUOUS);
@@ -99,6 +104,7 @@ void app_run(void)
     tx_thread_create(&pp_thread, "PP Thread", pp_thread_entry, 0, pp_thread_stack, sizeof(pp_thread_stack), TX_MAX_PRIORITIES - 2, TX_MAX_PRIORITIES - 2, 10, TX_AUTO_START);
     tx_thread_create(&dp_thread, "DP Thread", dp_thread_entry, 0, dp_thread_stack, sizeof(dp_thread_stack), TX_MAX_PRIORITIES - 2, TX_MAX_PRIORITIES - 2, 10, TX_AUTO_START);
     tx_thread_create(&isp_thread, "ISP Thread", isp_thread_entry, 0, isp_thread_stack, sizeof(isp_thread_stack), TX_MAX_PRIORITIES - 4, TX_MAX_PRIORITIES - 4, 10, TX_AUTO_START);
+    tx_thread_create(&lidar_thread, "Lidar Thread", lidar_thread_entry, 0, lidar_thread_stack, sizeof(lidar_thread_stack), TX_MAX_PRIORITIES - 4, TX_MAX_PRIORITIES - 4, 10, TX_AUTO_START);
 }
 
 static void app_camera_display_pipe_vsync_cb(void)
@@ -231,6 +237,15 @@ static VOID isp_thread_entry(ULONG id)
 
         app_camera_isp_update();
         LD19_Poll();
+    }
+}
+
+static VOID lidar_thread_entry(ULONG id)
+{
+    while (1)
+    {
+        tx_semaphore_get(&lidar_data_ready, TX_WAIT_FOREVER);
+        app_lidar_process();
     }
 }
 

@@ -48,7 +48,7 @@ Application/User/Core/stm32n6xx_it.o: \
  D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Middlewares/STM32_MW_ISP/isp/Inc/isp_core.h \
  D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Projects/99_Applications/991_AI_People_Detection/Appli/STM32_MW_ISP/isp_conf.h \
  D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Middlewares/STM32_MW_ISP/isp/Inc/isp_platform.h \
- D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Drivers/BSP/ld19_bsp/ld19_bsp.h
+ ../../../../../../Drivers/BSP/ld19_bsp/ld19_bsp.h
 ../../../Appli/Core/Inc/main.h:
 ../../../../../../STM32Cube_FW_N6_V1.0.0/Drivers/STM32N6xx_HAL_Driver/Inc/stm32n6xx_hal.h:
 ../../../Appli/Core/Inc/stm32n6xx_hal_conf.h:
@@ -97,4 +97,4 @@ D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Middlewares/STM32_MW_CAMERA/
 D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Middlewares/STM32_MW_ISP/isp/Inc/isp_core.h:
 D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Projects/99_Applications/991_AI_People_Detection/Appli/STM32_MW_ISP/isp_conf.h:
 D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Middlewares/STM32_MW_ISP/isp/Inc/isp_platform.h:
-D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Drivers/BSP/ld19_bsp/ld19_bsp.h:
+../../../../../../Drivers/BSP/ld19_bsp/ld19_bsp.h:

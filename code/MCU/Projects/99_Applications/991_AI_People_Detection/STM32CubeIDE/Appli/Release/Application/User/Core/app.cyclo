@@ -1,8 +1,8 @@
-D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/app.c:227:13:isp_thread_entry	1
-D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/app.c:175:13:pp_thread_entry	2
-D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/app.c:128:13:nn_thread_entry	3
-D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/app.c:116:13:app_camera_nn_pipe_frame_cb	2
-D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/app.c:110:13:app_camera_display_pipe_frame_cb	1
-D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/app.c:105:13:app_camera_display_pipe_vsync_cb	1
-D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/app.c:207:13:dp_thread_entry	2
-D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/app.c:85:6:app_run	1
+D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/app.c:226:13:isp_thread_entry	1
+D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/app.c:174:13:pp_thread_entry	2
+D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/app.c:127:13:nn_thread_entry	3
+D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/app.c:115:13:app_camera_nn_pipe_frame_cb	2
+D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/app.c:109:13:app_camera_display_pipe_frame_cb	1
+D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/app.c:104:13:app_camera_display_pipe_vsync_cb	1
+D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/app.c:206:13:dp_thread_entry	2
+D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Projects/99_Applications/991_AI_People_Detection/Appli/Core/Src/app.c:84:6:app_run	1

@@ -132,8 +132,7 @@
 						</toolChain>
 					</folderInfo>
 					<sourceEntries>
-						<entry excluding="Middlewares/AI/Lib|Drivers/CMSIS/DSP/Inc|Middlewares/STM32_VISION_MODELS_PP/Inc|Middlewares/AI/Inc|Model/Inc|Middlewares/STM32_MW_ISP/Lib|Application/User/STM32_MW_ISP/Inc|Middlewares/STM32_MW_ISP/Inc|Application/User/STM32_MW_CAMERA/Inc|Middlewares/STM32_MW_CAMERA/Inc|Utilities/lcd/Inc|Middlewares/ThreadX/Inc|Application/User/ThreadX/Inc|Drivers/BSP/Inc" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
-						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Drivers/BSP/ld19_bsp"/>
+						<entry excluding="Drivers/BSP/ld19_bsp|Middlewares/AI/Lib|Drivers/CMSIS/DSP/Inc|Middlewares/STM32_VISION_MODELS_PP/Inc|Middlewares/AI/Inc|Model/Inc|Middlewares/STM32_MW_ISP/Lib|Application/User/STM32_MW_ISP/Inc|Middlewares/STM32_MW_ISP/Inc|Application/User/STM32_MW_CAMERA/Inc|Middlewares/STM32_MW_CAMERA/Inc|Utilities/lcd/Inc|Middlewares/ThreadX/Inc|Application/User/ThreadX/Inc|Drivers/BSP/Inc" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
 					</sourceEntries>
 				</configuration>
 			</storageModule>
@@ -267,8 +266,7 @@
 						</toolChain>
 					</folderInfo>
 					<sourceEntries>
-						<entry excluding="Middlewares/AI/Lib|Drivers/CMSIS/DSP/Inc|Middlewares/STM32_VISION_MODELS_PP/Inc|Middlewares/AI/Inc|Model/Inc|Middlewares/STM32_MW_ISP/Lib|Application/User/STM32_MW_ISP/Inc|Middlewares/STM32_MW_ISP/Inc|Application/User/STM32_MW_CAMERA/Inc|Middlewares/STM32_MW_CAMERA/Inc|Utilities/lcd/Inc|Middlewares/ThreadX/Inc|Application/User/ThreadX/Inc|Drivers/BSP/Inc" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
-						<entry flags="VALUE_WORKSPACE_PATH" kind="sourcePath" name="Drivers/BSP/ld19_bsp"/>
+						<entry excluding="Drivers/BSP/ld19_bsp|Middlewares/AI/Lib|Drivers/CMSIS/DSP/Inc|Middlewares/STM32_VISION_MODELS_PP/Inc|Middlewares/AI/Inc|Model/Inc|Middlewares/STM32_MW_ISP/Lib|Application/User/STM32_MW_ISP/Inc|Middlewares/STM32_MW_ISP/Inc|Application/User/STM32_MW_CAMERA/Inc|Middlewares/STM32_MW_CAMERA/Inc|Utilities/lcd/Inc|Middlewares/ThreadX/Inc|Application/User/ThreadX/Inc|Drivers/BSP/Inc" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
 					</sourceEntries>
 				</configuration>
 			</storageModule>

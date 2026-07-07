@@ -47,8 +47,8 @@ Application/User/Core/main.o: \
  D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Drivers/BSP/UART/uart.h \
  D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Middlewares/AI/Npu/Devices/STM32N6XX/npu_cache.h \
  ../../../Appli/Core/Inc/app.h \
- D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Drivers/BSP/ld19_bsp/ld19_bsp.h \
- D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Drivers/BSP/ld19_bsp/ld19_port.h
+ ../../../../../../Drivers/BSP/ld19_bsp/ld19_bsp.h \
+ ../../../../../../Drivers/BSP/ld19_bsp/ld19_port.h
 ../../../Appli/Core/Inc/main.h:
 ../../../../../../STM32Cube_FW_N6_V1.0.0/Drivers/STM32N6xx_HAL_Driver/Inc/stm32n6xx_hal.h:
 ../../../Appli/Core/Inc/stm32n6xx_hal_conf.h:
@@ -96,5 +96,5 @@ D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Middlewares/THREADX/common/i
 D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Drivers/BSP/UART/uart.h:
 D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Middlewares/AI/Npu/Devices/STM32N6XX/npu_cache.h:
 ../../../Appli/Core/Inc/app.h:
-D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Drivers/BSP/ld19_bsp/ld19_bsp.h:
-D:/liujun/Lidar/railway-rockfall-detection/code/MCU/Drivers/BSP/ld19_bsp/ld19_port.h:
+../../../../../../Drivers/BSP/ld19_bsp/ld19_bsp.h:
+../../../../../../Drivers/BSP/ld19_bsp/ld19_port.h:

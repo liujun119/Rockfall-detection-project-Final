@@ -72,56 +72,56 @@ static void SystemIsolation_Config(void);
 #define SCAN_POINTS 360
 static uint16_t g_lidar_map[SCAN_POINTS];
 
-LD19_Point_T g_lidar_pkg[POINT_PER_PACK]={0};
-
-// static void OnFrame(const LD19_Frame_T *f)
-// {
-//   int32_t diff = (int32_t)f->end_angle - (int32_t)f->start_angle;
-//   if (diff <= 0) diff += 36000;
-
-//   uint8_t n = (uint8_t)(f->ver_len & 0x1F);
-//   if (n < 2 || n > 12) n = 12;
-
-//   for (uint8_t i = 0; i < n; i++) {
-//       uint16_t deg = (uint16_t)(f->start_angle + (diff * i / (n - 1))) / 100 % 360;
-//       g_lidar_map[deg] = f->points[i].distance;
-//   }    
-// }
+// LD19_Point_T g_lidar_pkg[POINT_PER_PACK]={0};
 
 static void OnFrame(const LD19_Frame_T *f)
 {
-    uint16_t startAngle = f->start_angle;
-	  uint16_t endAngle = f->end_angle;
-    /* Calculate angle step */
-    float angleStep = 0;
-      int32_t angleDiff = ((int32_t)endAngle + 36000 - (int32_t)startAngle) % 36000;
-      angleStep = (float)angleDiff / (POINT_PER_PACK - 1);
-      /* Calculate angle step */
-    float angleStep = 0;
-    if (POINT_PER_PACK > 1) {
-      int32_t angleDiff = ((int32_t)endAngle + 36000 - (int32_t)startAngle) % 36000;
-      angleStep = (float)angleDiff / (POINT_PER_PACK - 1);
-    }
+  int32_t diff = (int32_t)f->end_angle - (int32_t)f->start_angle;
+  if (diff <= 0) diff += 36000;
 
-    /* Parse measurement points */
-    g_lidar_pkg={0};
+  uint8_t n = (uint8_t)(f->ver_len & 0x1F);
+  if (n < 2 || n > 12) n = 12;
 
-    for (uint8_t i = 0; i < POINT_PER_PACK; i++) {
-      uint16_t distance = pkg.point[i].distance;
-      uint8_t intensity = pkg.point[i].intensity;
-      float angle = startAngle * 0.01 + angleStep * i * 0.01;
-      /* Ensure angle is within 0-360 degrees range */
-      while (angle >= 360.0) {
-        angle -= 360.0;
-      }
-      while (angle < 0.0) {
-        angle += 360.0;
-      }
-      g_lidar_pkg[i].angle = angle;
-      g_lidar_pkg[i].distance = distance;
-      g_lidar_pkg[i].intensity = intensity;
-    }
+  for (uint8_t i = 0; i < n; i++) {
+      uint16_t deg = (uint16_t)(f->start_angle + (diff * i / (n - 1))) / 100 % 360;
+      g_lidar_map[deg] = f->points[i].distance;
+  }    
 }
+
+// static void OnFrame(const LD19_Frame_T *f)
+// {
+//     uint16_t startAngle = f->start_angle;
+// 	  uint16_t endAngle = f->end_angle;
+//     /* Calculate angle step */
+//     float angleStep = 0;
+//       int32_t angleDiff = ((int32_t)endAngle + 36000 - (int32_t)startAngle) % 36000;
+//       angleStep = (float)angleDiff / (POINT_PER_PACK - 1);
+//       /* Calculate angle step */
+//     float angleStep = 0;
+//     if (POINT_PER_PACK > 1) {
+//       int32_t angleDiff = ((int32_t)endAngle + 36000 - (int32_t)startAngle) % 36000;
+//       angleStep = (float)angleDiff / (POINT_PER_PACK - 1);
+//     }
+
+//     /* Parse measurement points */
+//     g_lidar_pkg={0};
+
+//     for (uint8_t i = 0; i < POINT_PER_PACK; i++) {
+//       uint16_t distance = pkg.point[i].distance;
+//       uint8_t intensity = pkg.point[i].intensity;
+//       float angle = startAngle * 0.01 + angleStep * i * 0.01;
+//       /* Ensure angle is within 0-360 degrees range */
+//       while (angle >= 360.0) {
+//         angle -= 360.0;
+//       }
+//       while (angle < 0.0) {
+//         angle += 360.0;
+//       }
+//       g_lidar_pkg[i].angle = angle;
+//       g_lidar_pkg[i].distance = distance;
+//       g_lidar_pkg[i].intensity = intensity;
+//     }
+// }
 
 uint16_t LD19_GetDistance(uint16_t angle)
 {

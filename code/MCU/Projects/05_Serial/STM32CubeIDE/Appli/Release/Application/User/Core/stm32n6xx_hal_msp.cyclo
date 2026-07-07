@@ -1,5 +1,0 @@
-D:/Software_Package/Software_Package/Projects/05_Serial/Appli/Core/Src/stm32n6xx_hal_msp.c:63:6:HAL_MspInit	1
-D:/Software_Package/Software_Package/Projects/05_Serial/Appli/Core/Src/stm32n6xx_hal_msp.c:86:6:HAL_UART_MspInit	3
-D:/Software_Package/Software_Package/Projects/05_Serial/Appli/Core/Src/stm32n6xx_hal_msp.c:137:6:HAL_UART_MspDeInit	2
-D:/Software_Package/Software_Package/Projects/05_Serial/Appli/Core/Src/stm32n6xx_hal_msp.c:168:6:HAL_XSPI_MspInit	3
-D:/Software_Package/Software_Package/Projects/05_Serial/Appli/Core/Src/stm32n6xx_hal_msp.c:238:6:HAL_XSPI_MspDeInit	2

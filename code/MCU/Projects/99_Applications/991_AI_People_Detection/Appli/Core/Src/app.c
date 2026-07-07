@@ -27,6 +27,7 @@
 #include "app_cpuload.h"
 #include "app_postprocess.h"
 #include "app_lidar.h"
+#include "app_net.h"
 #include "tx_api.h"
 #include "cmw_camera.h"
 #include "ll_aton_runtime.h"
@@ -63,12 +64,16 @@ static TX_THREAD isp_thread;
 static UCHAR isp_thread_stack[4096];
 static TX_THREAD lidar_thread;
 static UCHAR lidar_thread_stack[4096];
+static TX_THREAD net_thread;
+static UCHAR net_thread_stack[4096];
 
 static VOID nn_thread_entry(ULONG id);
 static VOID pp_thread_entry(ULONG id);
 static VOID dp_thread_entry(ULONG id);
 static VOID isp_thread_entry(ULONG id);
 static VOID lidar_thread_entry(ULONG id);
+static VOID app_net_thread_entry(ULONG id);
+static void app_net_command_handler(const char* command);
 
 static app_display_t display;
 
@@ -105,6 +110,7 @@ void app_run(void)
     tx_thread_create(&dp_thread, "DP Thread", dp_thread_entry, 0, dp_thread_stack, sizeof(dp_thread_stack), TX_MAX_PRIORITIES - 2, TX_MAX_PRIORITIES - 2, 10, TX_AUTO_START);
     tx_thread_create(&isp_thread, "ISP Thread", isp_thread_entry, 0, isp_thread_stack, sizeof(isp_thread_stack), TX_MAX_PRIORITIES - 4, TX_MAX_PRIORITIES - 4, 10, TX_AUTO_START);
     tx_thread_create(&lidar_thread, "Lidar Thread", lidar_thread_entry, 0, lidar_thread_stack, sizeof(lidar_thread_stack), TX_MAX_PRIORITIES - 4, TX_MAX_PRIORITIES - 4, 10, TX_AUTO_START);
+    tx_thread_create(&net_thread, "Net Thread", app_net_thread_entry, 0, net_thread_stack, sizeof(net_thread_stack), TX_MAX_PRIORITIES - 5, TX_MAX_PRIORITIES - 5, 10, TX_AUTO_START);
 }
 
 static void app_camera_display_pipe_vsync_cb(void)
@@ -347,4 +353,40 @@ static void app_display_network_output(app_display_info_t *display_info)
     }
 
     app_lcd_draw_area_commit();
+}
+
+static void app_net_command_handler(const char* command)
+{
+    printf("Processing command: %s\r\n", command);
+    
+    if (strstr(command, "camera_trigger") != NULL)
+    {
+        printf("Command: Camera trigger\r\n");
+    }
+    else if (strstr(command, "config_update") != NULL)
+    {
+        printf("Command: Configuration update\r\n");
+    }
+    else if (strstr(command, "lidar_adjust") != NULL)
+    {
+        printf("Command: Lidar adjustment\r\n");
+    }
+    else
+    {
+        printf("Unknown command\r\n");
+    }
+}
+
+static VOID app_net_thread_entry(unsigned long id)
+{
+    printf("Net Thread: Starting network thread\r\n");
+    
+    app_net_register_command_callback(app_net_command_handler);
+    
+    printf("Net Thread: Command handler registered\r\n");
+    
+    while (1)
+    {
+        tx_thread_sleep(1000);
+    }
 }

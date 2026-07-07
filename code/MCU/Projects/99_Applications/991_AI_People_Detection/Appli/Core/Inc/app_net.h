@@ -1,0 +1,61 @@
+#ifndef __APP_NET_H
+#define __APP_NET_H
+
+#include "stm32n6xx_hal.h"
+#include "tx_api.h"
+
+#define NET_SERVER_IP        IP_ADDRESS(192, 168, 2, 11)
+#define NET_SERVER_PORT      8000
+#define NET_DEVICE_ID        220865
+#define NET_DEVICE_PINCODE   "dd53fdca"
+
+#define NET_HEARTBEAT_INTERVAL_MS  10000
+#define NET_RECONNECT_INTERVAL_MS  5000
+
+#define NET_TOKEN_SIZE       256
+#define NET_RESPONSE_SIZE    512
+#define NET_POST_DATA_SIZE   512
+#define NET_URL_SIZE         128
+
+typedef struct {
+    char railway_location[64];
+    char railway_direction[16];
+    float distance_from_reference;
+    float left_boundary_distance;
+    float left_boundary_angle;
+    float right_boundary_distance;
+    float right_boundary_angle;
+} app_net_device_config_t;
+
+typedef struct {
+    uint32_t event_time;
+    int severity;
+    char description[128];
+    char image_ids[64];
+} app_net_detection_t;
+
+typedef void (*app_net_command_callback_t)(const char* command);
+
+typedef struct {
+    char device_token[NET_TOKEN_SIZE];
+    int is_connected;
+    app_net_device_config_t config;
+    app_net_command_callback_t cmd_callback;
+    
+    TX_SEMAPHORE connect_semaphore;
+    TX_MUTEX lock;
+    
+    int post_detection_pending;
+    app_net_detection_t pending_detection;
+} app_net_context_t;
+
+extern app_net_context_t net_context;
+
+int app_net_init(void);
+int app_net_connect(void);
+int app_net_send_heartbeat(void);
+int app_net_get_commands(void);
+int app_net_post_detection(app_net_detection_t* detection);
+void app_net_register_command_callback(app_net_command_callback_t callback);
+
+#endif

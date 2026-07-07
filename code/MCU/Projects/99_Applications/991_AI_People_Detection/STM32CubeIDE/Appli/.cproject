@@ -54,6 +54,7 @@
 									<listOptionValue builtIn="false" value="BSP_UART_RX_DISABLE"/>
 									<listOptionValue builtIn="false" value="TX_SINGLE_MODE_SECURE"/>
 									<listOptionValue builtIn="false" value="TX_INCLUDE_USER_DEFINE_FILE"/>
+									<listOptionValue builtIn="false" value="NX_INCLUDE_USER_DEFINE_FILE"/>
 									<listOptionValue builtIn="false" value="TX_HAS_PARALLEL_NETWORKS=0"/>
 									<listOptionValue builtIn="false" value="TX_EXECUTION_PROFILE_ENABLE"/>
 									<listOptionValue builtIn="false" value="LL_ATON_PLATFORM=LL_ATON_PLAT_STM32N6"/>
@@ -94,6 +95,13 @@
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Utilities/lcd/Inc/lcd}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Model/Inc/Model}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;../../../../../../Drivers\BSP\ld19_bsp&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares/NetXDuo/inc/Ports}&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares/NetXDuo/inc/Common}&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares/NetXDuo/inc/Drivers_Ethernet}&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares/NetXDuo/inc/TSN}&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares/NetXDuo/inc/Addons_DHCP}&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Application/User/NetXDuo/Target}&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Application/User/NetXDuo/App}&quot;"/>
 								</option>
 								<inputType id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c.1103237511" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c"/>
 							</tool>
@@ -102,7 +110,7 @@
 								<option id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.cpp.compiler.option.optimization.level.496111151" name="Optimization level" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.cpp.compiler.option.optimization.level" useByScannerDiscovery="false"/>
 							</tool>
 							<tool id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.270186599" name="MCU/MPU GCC Linker" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker">
-								<option id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.option.script.1381556008" name="Linker Script (-T)" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.option.script" value="${workspace_loc:/${ProjName}/STM32N647X0HXQ_LRUN_RAMxspi1.ld}" valueType="string"/>
+								<option id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.option.script.1381556008" name="Linker Script (-T)" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.option.script" value="${workspace_loc:/${ProjName}/STM32N647X0HXQ_LRUN.ld}" valueType="string"/>
 								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.option.libraries.2114772489" name="Libraries (-l)" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.linker.option.libraries" valueType="libs">
 									<listOptionValue builtIn="false" value="n6-evision-awb_gcc"/>
 									<listOptionValue builtIn="false" value="n6-evision-st-ae_gcc"/>
@@ -132,7 +140,8 @@
 						</toolChain>
 					</folderInfo>
 					<sourceEntries>
-						<entry excluding="Drivers/BSP/ld19_bsp|Middlewares/AI/Lib|Drivers/CMSIS/DSP/Inc|Middlewares/STM32_VISION_MODELS_PP/Inc|Middlewares/AI/Inc|Model/Inc|Middlewares/STM32_MW_ISP/Lib|Application/User/STM32_MW_ISP/Inc|Middlewares/STM32_MW_ISP/Inc|Application/User/STM32_MW_CAMERA/Inc|Middlewares/STM32_MW_CAMERA/Inc|Utilities/lcd/Inc|Middlewares/ThreadX/Inc|Application/User/ThreadX/Inc|Drivers/BSP/Inc" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
+						<entry excluding="Drivers/BSP/ld19_bsp|Middlewares/AI/Lib|Drivers/CMSIS/DSP/Inc|Middlewares/STM32_VISION_MODELS_PP/Inc|Middlewares/AI/Inc|Model/Inc|Middlewares/STM32_MW_ISP/Lib|Application/User/STM32_MW_ISP/Inc|Middlewares/STM32_MW_ISP/Inc|Application/User/STM32_MW_CAMERA/Inc|Middlewares/STM32_MW_CAMERA/Inc|Utilities/lcd/Inc|Middlewares/ThreadX/Inc|Application/User/ThreadX/Inc|Drivers/BSP/Inc|Middlewares/NetXDuo/Inc" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers/BSP/YT8512C"/>
 					</sourceEntries>
 				</configuration>
 			</storageModule>
@@ -189,6 +198,7 @@
 									<listOptionValue builtIn="false" value="BSP_UART_RX_DISABLE"/>
 									<listOptionValue builtIn="false" value="TX_SINGLE_MODE_SECURE"/>
 									<listOptionValue builtIn="false" value="TX_INCLUDE_USER_DEFINE_FILE"/>
+									<listOptionValue builtIn="false" value="NX_INCLUDE_USER_DEFINE_FILE"/>
 									<listOptionValue builtIn="false" value="TX_HAS_PARALLEL_NETWORKS=0"/>
 									<listOptionValue builtIn="false" value="TX_EXECUTION_PROFILE_ENABLE"/>
 									<listOptionValue builtIn="false" value="LL_ATON_PLATFORM=LL_ATON_PLAT_STM32N6"/>
@@ -228,6 +238,13 @@
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Model/Inc/Model}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Drivers/BSP/inc/ld19_bsp}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;../../../../../../Drivers\BSP\ld19_bsp&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares/NetXDuo/inc/Ports}&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares/NetXDuo/inc/Common}&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares/NetXDuo/inc/Drivers_Ethernet}&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares/NetXDuo/inc/TSN}&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares/NetXDuo/inc/Addons_DHCP}&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Application/User/NetXDuo/Target}&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Application/User/NetXDuo/App}&quot;"/>
 								</option>
 								<inputType id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c.1946987555" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c"/>
 							</tool>
@@ -266,7 +283,8 @@
 						</toolChain>
 					</folderInfo>
 					<sourceEntries>
-						<entry excluding="Drivers/BSP/ld19_bsp|Middlewares/AI/Lib|Drivers/CMSIS/DSP/Inc|Middlewares/STM32_VISION_MODELS_PP/Inc|Middlewares/AI/Inc|Model/Inc|Middlewares/STM32_MW_ISP/Lib|Application/User/STM32_MW_ISP/Inc|Middlewares/STM32_MW_ISP/Inc|Application/User/STM32_MW_CAMERA/Inc|Middlewares/STM32_MW_CAMERA/Inc|Utilities/lcd/Inc|Middlewares/ThreadX/Inc|Application/User/ThreadX/Inc|Drivers/BSP/Inc" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
+						<entry excluding="Drivers/BSP/ld19_bsp|Middlewares/AI/Lib|Drivers/CMSIS/DSP/Inc|Middlewares/STM32_VISION_MODELS_PP/Inc|Middlewares/AI/Inc|Model/Inc|Middlewares/STM32_MW_ISP/Lib|Application/User/STM32_MW_ISP/Inc|Middlewares/STM32_MW_ISP/Inc|Application/User/STM32_MW_CAMERA/Inc|Middlewares/STM32_MW_CAMERA/Inc|Utilities/lcd/Inc|Middlewares/ThreadX/Inc|Application/User/ThreadX/Inc|Drivers/BSP/Inc|Middlewares/NetXDuo/Inc" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers/BSP/YT8512C"/>
 					</sourceEntries>
 				</configuration>
 			</storageModule>

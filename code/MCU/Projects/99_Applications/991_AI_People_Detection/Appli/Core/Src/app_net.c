@@ -608,14 +608,11 @@ static VOID ip_address_change_notify_callback(NX_IP *ip_instance, VOID *addition
     }
 }
 
-UINT app_net_init(void)
+UINT app_net_init(VOID *memory_ptr)
 {
     UINT ret;
     CHAR *pointer;
-    TX_BYTE_POOL *byte_pool;
-    
-    extern TX_BYTE_POOL nx_app_byte_pool;
-    byte_pool = &nx_app_byte_pool;
+    TX_BYTE_POOL *byte_pool = (TX_BYTE_POOL*)memory_ptr;
     
     printf("Initializing NetXDuo...\r\n");
     

@@ -4,10 +4,10 @@
 #include "stm32n6xx_hal.h"
 #include "tx_api.h"
 
-#define NET_SERVER_IP        IP_ADDRESS(192, 168, 2, 11)
+#define NET_SERVER_IP        IP_ADDRESS(8, 137, 167, 163)
 #define NET_SERVER_PORT      8000
-#define NET_DEVICE_ID        220865
-#define NET_DEVICE_PINCODE   "dd53fdca"
+#define NET_DEVICE_ID        994156
+#define NET_DEVICE_PINCODE   "27595831"
 
 #define NET_HEARTBEAT_INTERVAL_MS  10000
 #define NET_RECONNECT_INTERVAL_MS  5000
@@ -59,7 +59,7 @@ typedef struct {
 
 extern app_net_context_t net_context;
 
-UINT app_net_init(void);
+UINT app_net_init(VOID *memory_ptr);
 int app_net_connect(void);
 int app_net_send_heartbeat(void);
 int app_net_get_commands(void);

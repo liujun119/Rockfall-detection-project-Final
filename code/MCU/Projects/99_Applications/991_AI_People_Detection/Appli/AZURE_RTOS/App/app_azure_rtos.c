@@ -28,7 +28,7 @@ VOID tx_application_define(VOID *first_unused_memory)
     }
 
     memory_ptr = (VOID *)&nx_app_byte_pool;
-    status = app_net_init();
+    status = app_net_init(memory_ptr);
     if (status != TX_SUCCESS)
     {
         Error_Handler();

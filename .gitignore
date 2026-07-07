@@ -51,6 +51,21 @@ temp/
 debug/
 .vs/
 
+# STM32CubeIDE 编译产物
+Debug/
+Release/
+
+# 编译中间产物
+*.o
+*.d
+*.su
+*.cyclo
+*.elf
+*.bin
+*.hex
+*.map
+*.list
+
 # 构建工具
 .npm/
 yarn-debug.log*

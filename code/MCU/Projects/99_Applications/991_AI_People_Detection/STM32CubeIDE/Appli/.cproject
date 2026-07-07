@@ -93,7 +93,7 @@
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares/STM32_VISION_MODELS_PP/Inc/STM32_VISION_MODELS_PP}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Utilities/lcd/Inc/lcd}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Model/Inc/Model}&quot;"/>
-									<listOptionValue builtIn="false" value="&quot;D:\liujun\Lidar\railway-rockfall-detection\code\MCU\Drivers\BSP\ld19_bsp&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;../../../../../../Drivers\BSP\ld19_bsp&quot;"/>
 								</option>
 								<inputType id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c.1103237511" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c"/>
 							</tool>
@@ -228,7 +228,7 @@
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Utilities/lcd/Inc/lcd}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Model/Inc/Model}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Drivers/BSP/inc/ld19_bsp}&quot;"/>
-									<listOptionValue builtIn="false" value="&quot;D:\liujun\Lidar\railway-rockfall-detection\code\MCU\Drivers\BSP\ld19_bsp&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;../../../../../../Drivers\BSP\ld19_bsp&quot;"/>
 								</option>
 								<inputType id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c.1946987555" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c"/>
 							</tool>

@@ -11,7 +11,7 @@
 #define IP_THREAD_PRIORITY      10
 #define LINK_THREAD_STACK_SIZE  (2 * 1024)
 #define LINK_THREAD_PRIORITY    11
-#define APP_THREAD_STACK_SIZE   (4 * 1024)
+#define APP_THREAD_STACK_SIZE   (2 * 1024)
 #define APP_THREAD_PRIORITY     10
 
 static NX_PACKET_POOL packet_pool;
@@ -51,7 +51,7 @@ static int http_post(const char* url, const char* post_data, const char* token, 
     if (ret != NX_SUCCESS)
     {
         printf("nx_tcp_socket_create failed: %d\r\n", ret);
-        return -1;
+        return ret;
     }
     
     ret = nx_tcp_client_socket_connect(&tcp_socket, NET_SERVER_IP, NET_SERVER_PORT, NX_IP_PERIODIC_RATE * 10);
@@ -59,7 +59,7 @@ static int http_post(const char* url, const char* post_data, const char* token, 
     {
         printf("nx_tcp_client_socket_connect failed: %d\r\n", ret);
         nx_tcp_socket_delete(&tcp_socket);
-        return -1;
+        return ret;
     }
     
     int content_length = strlen(post_data);
@@ -102,7 +102,7 @@ static int http_post(const char* url, const char* post_data, const char* token, 
     {
         printf("nx_packet_allocate failed: %d\r\n", ret);
         nx_tcp_socket_delete(&tcp_socket);
-        return -1;
+        return ret;
     }
     
     ret = nx_packet_data_append(request_packet, (VOID *)request_buffer, strlen(request_buffer), 
@@ -112,15 +112,16 @@ static int http_post(const char* url, const char* post_data, const char* token, 
         printf("nx_packet_data_append failed: %d\r\n", ret);
         nx_packet_release(request_packet);
         nx_tcp_socket_delete(&tcp_socket);
-        return -1;
+        return ret;
     }
     
     ret = nx_tcp_socket_send(&tcp_socket, request_packet, NX_IP_PERIODIC_RATE * 10);
     if (ret != NX_SUCCESS)
     {
         printf("nx_tcp_socket_send failed: %d\r\n", ret);
+        nx_packet_release(request_packet);
         nx_tcp_socket_delete(&tcp_socket);
-        return -1;
+        return ret;
     }
     
     while (1)
@@ -130,7 +131,7 @@ static int http_post(const char* url, const char* post_data, const char* token, 
         {
             printf("nx_tcp_socket_receive failed: %d\r\n", ret);
             nx_tcp_socket_delete(&tcp_socket);
-            return -1;
+            return ret;
         }
         
         ULONG packet_len;
@@ -191,7 +192,7 @@ static int http_get(const char* url, const char* token, char* response, int resp
     if (ret != NX_SUCCESS)
     {
         printf("nx_tcp_socket_create failed: %d\r\n", ret);
-        return -1;
+        return ret;
     }
     
     ret = nx_tcp_client_socket_connect(&tcp_socket, NET_SERVER_IP, NET_SERVER_PORT, NX_IP_PERIODIC_RATE * 10);
@@ -199,7 +200,7 @@ static int http_get(const char* url, const char* token, char* response, int resp
     {
         printf("nx_tcp_client_socket_connect failed: %d\r\n", ret);
         nx_tcp_socket_delete(&tcp_socket);
-        return -1;
+        return ret;
     }
     
     sprintf(request_buffer, 
@@ -217,7 +218,7 @@ static int http_get(const char* url, const char* token, char* response, int resp
     {
         printf("nx_packet_allocate failed: %d\r\n", ret);
         nx_tcp_socket_delete(&tcp_socket);
-        return -1;
+        return ret;
     }
     
     ret = nx_packet_data_append(request_packet, (VOID *)request_buffer, strlen(request_buffer), 
@@ -227,15 +228,16 @@ static int http_get(const char* url, const char* token, char* response, int resp
         printf("nx_packet_data_append failed: %d\r\n", ret);
         nx_packet_release(request_packet);
         nx_tcp_socket_delete(&tcp_socket);
-        return -1;
+        return ret;
     }
     
     ret = nx_tcp_socket_send(&tcp_socket, request_packet, NX_IP_PERIODIC_RATE * 10);
     if (ret != NX_SUCCESS)
     {
         printf("nx_tcp_socket_send failed: %d\r\n", ret);
+        nx_packet_release(request_packet);
         nx_tcp_socket_delete(&tcp_socket);
-        return -1;
+        return ret;
     }
     
     while (1)
@@ -578,7 +580,7 @@ static VOID ip_address_change_notify_callback(NX_IP *ip_instance, VOID *addition
     }
 }
 
-int app_net_init(void)
+UINT app_net_init(void)
 {
     UINT ret;
     CHAR *pointer;
@@ -595,21 +597,21 @@ int app_net_init(void)
     if (ret != TX_SUCCESS)
     {
         printf("tx_byte_allocate (packet pool) failed: %d\r\n", ret);
-        return -1;
+        return ret;
     }
     
     ret = nx_packet_pool_create(&packet_pool, "Packet Pool", PAYLOAD_SIZE, pointer, PACKET_POOL_SIZE);
     if (ret != NX_SUCCESS)
     {
         printf("nx_packet_pool_create failed: %d\r\n", ret);
-        return -1;
+        return ret;
     }
     
     ret = tx_byte_allocate(byte_pool, (VOID **)&pointer, IP_THREAD_STACK_SIZE, TX_NO_WAIT);
     if (ret != TX_SUCCESS)
     {
         printf("tx_byte_allocate (IP thread) failed: %d\r\n", ret);
-        return -1;
+        return ret;
     }
     
     ret = nx_ip_create(&ip_instance, "IP Instance", 0, 0, &packet_pool, nx_stm32_eth_driver, 
@@ -617,63 +619,63 @@ int app_net_init(void)
     if (ret != NX_SUCCESS)
     {
         printf("nx_ip_create failed: %d\r\n", ret);
-        return -1;
+        return ret;
     }
     
     ret = tx_byte_allocate(byte_pool, (VOID **)&pointer, 1024, TX_NO_WAIT);
     if (ret != TX_SUCCESS)
     {
         printf("tx_byte_allocate (ARP) failed: %d\r\n", ret);
-        return -1;
+        return ret;
     }
     
     ret = nx_arp_enable(&ip_instance, (VOID *)pointer, 1024);
     if (ret != NX_SUCCESS)
     {
         printf("nx_arp_enable failed: %d\r\n", ret);
-        return -1;
+        return ret;
     }
     
     ret = nx_icmp_enable(&ip_instance);
     if (ret != NX_SUCCESS)
     {
         printf("nx_icmp_enable failed: %d\r\n", ret);
-        return -1;
+        return ret;
     }
     
     ret = nx_tcp_enable(&ip_instance);
     if (ret != NX_SUCCESS)
     {
         printf("nx_tcp_enable failed: %d\r\n", ret);
-        return -1;
+        return ret;
     }
     
     ret = nx_udp_enable(&ip_instance);
     if (ret != NX_SUCCESS)
     {
         printf("nx_udp_enable failed: %d\r\n", ret);
-        return -1;
+        return ret;
     }
     
     ret = nx_dhcp_create(&dhcp_client, &ip_instance, "DHCP Client");
     if (ret != NX_SUCCESS)
     {
         printf("nx_dhcp_create failed: %d\r\n", ret);
-        return -1;
+        return ret;
     }
     
     ret = tx_semaphore_create(&dhcp_semaphore, "DHCP Semaphore", 0);
     if (ret != TX_SUCCESS)
     {
         printf("tx_semaphore_create failed: %d\r\n", ret);
-        return -1;
+        return ret;
     }
     
     ret = tx_byte_allocate(byte_pool, (VOID **)&pointer, LINK_THREAD_STACK_SIZE, TX_NO_WAIT);
     if (ret != TX_SUCCESS)
     {
         printf("tx_byte_allocate (link thread) failed: %d\r\n", ret);
-        return -1;
+        return ret;
     }
     
     ret = tx_thread_create(&link_thread, "Link Thread", link_thread_entry, 0, pointer, 
@@ -682,14 +684,14 @@ int app_net_init(void)
     if (ret != TX_SUCCESS)
     {
         printf("tx_thread_create (link) failed: %d\r\n", ret);
-        return -1;
+        return ret;
     }
     
     ret = tx_byte_allocate(byte_pool, (VOID **)&pointer, APP_THREAD_STACK_SIZE, TX_NO_WAIT);
     if (ret != TX_SUCCESS)
     {
         printf("tx_byte_allocate (app thread) failed: %d\r\n", ret);
-        return -1;
+        return ret;
     }
     
     ret = tx_thread_create(&app_thread, "App Thread", app_thread_entry, 0, pointer, 
@@ -698,7 +700,7 @@ int app_net_init(void)
     if (ret != TX_SUCCESS)
     {
         printf("tx_thread_create (app) failed: %d\r\n", ret);
-        return -1;
+        return ret;
     }
     
     printf("NetXDuo initialized successfully\r\n");

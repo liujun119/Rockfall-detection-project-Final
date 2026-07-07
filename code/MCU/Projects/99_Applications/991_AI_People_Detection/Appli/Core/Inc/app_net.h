@@ -51,7 +51,7 @@ typedef struct {
 
 extern app_net_context_t net_context;
 
-int app_net_init(void);
+UINT app_net_init(void);
 int app_net_connect(void);
 int app_net_send_heartbeat(void);
 int app_net_get_commands(void);

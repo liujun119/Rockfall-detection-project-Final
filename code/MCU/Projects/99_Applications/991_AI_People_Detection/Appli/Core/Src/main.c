@@ -147,22 +147,74 @@ int main(void)
   HAL_Init();
 
   /* USER CODE BEGIN Init */
+  MX_GPIO_Init();
+  MX_USART1_UART_Init();
+  SystemIsolation_Config();
+    /* USER CODE END 2 */
+  //led_init();		/*初始化LED*/
+  uart_init(921600);	/*初始化串口*/
+  //--LD19驱动初始化
+  uint32_t last_print = 0;
+  if (LD19_Init (&huart1) != LD19_OK)		//<改成你项目的句柄
+  	while(1);
+
+  	LD19_RegisterFrameCallback(OnFrame);
+  //	uint32_t last=0;
+
+//  while(1)
+//  {
+//	  LD19_Poll();
+//
+//	 //	  if (HAL_GetTick() - last_print > 10) {
+//	 //	  last_print = HAL_GetTick();
+//	 	  uint32_t f, e, s, t;
+//	 	  LD19_GetStats(&f, &e, &s, &t);
+//	 	  printf("F:%lu E:%lu | Front: %d mm\r\n", f, e, LD19_GetDistance(90));
+//  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   _tx_initialize_kernel_setup();
   tx_kernel_enter();
 
+//#ifdef DEBUG
+//  sys_clock_config_debug();
+//#endif
   /* USER CODE END Init */
 
   /* Update SystemCoreClock variable */
   SystemCoreClockUpdate();
 
   /* USER CODE BEGIN SysInit */
-
+//#ifdef DEBUG
+//MX_XSPI1_Init();
+//HyperRAM_Init(&HyperRAMObject, &hxspi1);
+//HyperRAM_EnableMemoryMappedMode(&HyperRAMObject);
+//#endif
   /* USER CODE END SysInit */
 
   /* Initialize all configured peripherals */
-  /* USER CODE BEGIN 2 */
-
-  /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
@@ -171,6 +223,7 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+
   }
   /* USER CODE END 3 */
 }

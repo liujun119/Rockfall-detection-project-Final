@@ -2,7 +2,9 @@
 #include "nx_api.h"
 #include "nx_stm32_eth_driver.h"
 #include "nx_stm32_phy_driver.h"
+#ifdef NET_USE_DHCP
 #include "nxd_dhcp_client.h"
+#endif
 #include "uart.h"
 
 #define PAYLOAD_SIZE            1536
@@ -16,7 +18,9 @@
 
 static NX_PACKET_POOL packet_pool;
 static NX_IP ip_instance;
+#ifdef NET_USE_DHCP
 static NX_DHCP dhcp_client;
+#endif
 static TX_SEMAPHORE dhcp_semaphore;
 static ULONG ip_address;
 static ULONG network_mask;
@@ -452,6 +456,7 @@ static VOID app_thread_entry(ULONG id)
 {
     UINT ret;
     
+#ifdef NET_USE_DHCP
     ret = nx_ip_address_change_notify(&ip_instance, ip_address_change_notify_callback, NULL);
     if (ret != NX_SUCCESS)
     {
@@ -474,6 +479,29 @@ static VOID app_thread_entry(ULONG id)
            (ip_address >> 8) & 0xFF, ip_address & 0xFF);
     printf("Network Mask: %lu.%lu.%lu.%lu\r\n", (network_mask >> 24) & 0xFF, (network_mask >> 16) & 0xFF, 
            (network_mask >> 8) & 0xFF, network_mask & 0xFF);
+#else
+    ip_address = NET_LOCAL_IP;
+    network_mask = NET_LOCAL_MASK;
+    
+    ret = nx_ip_address_set(&ip_instance, ip_address, network_mask);
+    if (ret != NX_SUCCESS)
+    {
+        Error_Handler();
+    }
+    
+    ret = nx_ip_gateway_address_set(&ip_instance, NET_LOCAL_GATEWAY);
+    if (ret != NX_SUCCESS)
+    {
+        Error_Handler();
+    }
+    
+    printf("Using static IP: %lu.%lu.%lu.%lu\r\n", (ip_address >> 24) & 0xFF, (ip_address >> 16) & 0xFF, 
+           (ip_address >> 8) & 0xFF, ip_address & 0xFF);
+    printf("Network Mask: %lu.%lu.%lu.%lu\r\n", (network_mask >> 24) & 0xFF, (network_mask >> 16) & 0xFF, 
+           (network_mask >> 8) & 0xFF, network_mask & 0xFF);
+    printf("Gateway: %lu.%lu.%lu.%lu\r\n", (NET_LOCAL_GATEWAY >> 24) & 0xFF, (NET_LOCAL_GATEWAY >> 16) & 0xFF, 
+           (NET_LOCAL_GATEWAY >> 8) & 0xFF, NET_LOCAL_GATEWAY & 0xFF);
+#endif
     
     tx_mutex_create(&net_context.lock, NULL, TX_INHERIT);
     tx_semaphore_create(&net_context.connect_semaphore, NULL, 0);
@@ -657,6 +685,7 @@ UINT app_net_init(void)
         return ret;
     }
     
+#ifdef NET_USE_DHCP
     ret = nx_dhcp_create(&dhcp_client, &ip_instance, "DHCP Client");
     if (ret != NX_SUCCESS)
     {
@@ -670,6 +699,7 @@ UINT app_net_init(void)
         printf("tx_semaphore_create failed: %d\r\n", ret);
         return ret;
     }
+#endif
     
     ret = tx_byte_allocate(byte_pool, (VOID **)&pointer, LINK_THREAD_STACK_SIZE, TX_NO_WAIT);
     if (ret != TX_SUCCESS)

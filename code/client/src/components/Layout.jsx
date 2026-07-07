@@ -23,10 +23,21 @@ const Layout = () => {
       playAlarmSound();
     };
 
+    const handleImageUpdated = (data) => {
+      if (currentDetection && currentDetection.event_id === data.event_id) {
+        setCurrentDetection(prev => ({
+          ...prev,
+          image_path: data.image_path
+        }));
+      }
+    };
+
     WebSocketService.on('detection_created', handleNewDetection);
+    WebSocketService.on('detection_image_updated', handleImageUpdated);
 
     return () => {
       WebSocketService.off('detection_created', handleNewDetection);
+      WebSocketService.off('detection_image_updated', handleImageUpdated);
       if (audio) {
         audio.pause();
         audio.currentTime = 0;
@@ -35,7 +46,7 @@ const Layout = () => {
         clearTimeout(audioTimeout);
       }
     };
-  }, []);
+  }, [currentDetection]);
 
   const playAlarmSound = () => {
     if (audio) {

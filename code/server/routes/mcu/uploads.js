@@ -88,9 +88,15 @@ router.post('/image', authenticateToken, upload.single('image'), async (req, res
       try {
         await Detection.updateImagePath(parseInt(eventId), imageId);
         console.log(`已更新检测事件 ${eventId} 的图片路径: ${imageId}`);
+        
+        const { io } = require('../../app');
+        io.emit('detection_image_updated', {
+          event_id: parseInt(eventId),
+          image_path: imageId
+        });
+        console.log('WebSocket event emitted: detection_image_updated', { event_id: parseInt(eventId), image_path: imageId });
       } catch (updateError) {
         console.error('更新检测事件图片路径失败:', updateError);
-        // 不影响上传成功，只是记录错误
       }
     }
 

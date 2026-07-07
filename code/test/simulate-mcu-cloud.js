@@ -4,8 +4,8 @@ const FormData = require('form-data');
 
 const API_BASE_URL = 'http://8.137.167.163/api';
 
-const DEFAULT_DEVICE_ID = 807833;
-const DEFAULT_DEVICE_PINCODE = '4ef9858a';
+const DEFAULT_DEVICE_ID = 994156;
+const DEFAULT_DEVICE_PINCODE = '27595831';
 
 let deviceToken = '';
 let heartbeatInterval = null;

@@ -12,7 +12,7 @@ class WebSocketService {
       try {
         const apiUrl = import.meta.env.VITE_API_URL || '';
         this.socket = io(apiUrl, {
-          transports: ['websocket'],
+          transports: ['polling', 'websocket'],
           reconnection: true,
           reconnectionAttempts: 5,
           reconnectionDelay: 1000

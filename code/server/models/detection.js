@@ -57,7 +57,7 @@ class Detection {
   static async getAll() {
     try {
       console.log('Getting all detections');
-      const result = await db.all('SELECT * FROM detections');
+      const result = await db.all('SELECT * FROM detections ORDER BY event_time DESC');
       console.log('Get all detections result:', result);
       return result;
     } catch (error) {

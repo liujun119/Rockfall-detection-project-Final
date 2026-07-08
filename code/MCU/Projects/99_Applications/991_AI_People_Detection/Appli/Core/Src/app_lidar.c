@@ -6,6 +6,14 @@ LD19_Point_T g_lidar_pkg[LD19_POINTS_PER_PACK] = {0};
 extern LD19_Frame_T g_lidar_raw_frame;
 
 TX_SEMAPHORE lidar_data_ready;
+TX_SEMAPHORE obstacle_detected_semaphore;
+TX_MUTEX obstacle_mutex;
+app_lidar_obstacle_t detected_obstacle;
+
+#define OBSTACLE_MIN_DISTANCE 50
+#define OBSTACLE_MAX_DISTANCE 5000
+#define OBSTACLE_MIN_INTENSITY 30
+#define OBSTACLE_ANGLE_THRESHOLD 5.0f
 
 void app_lidar_process(void)
 {
@@ -37,5 +45,39 @@ void app_lidar_process(void)
         g_lidar_pkg[i].angle_deg = angle;
         g_lidar_pkg[i].distance = distance;
         g_lidar_pkg[i].intensity = intensity;
+    }
+}
+
+void app_lidar_detect_obstacle(void)
+{
+    int isDanger = 0;
+
+    float min_distance = OBSTACLE_MAX_DISTANCE;
+    float min_angle = 0;
+    float total_width = 0;
+    int obstacle_points = 0;
+    float max_intensity = 0;
+
+    //这里写检测的算法
+    //这里写检测的算法
+    //这里写检测的算法
+    //这里写检测的算法
+    //这里写检测的算法
+    //这里写检测的算法
+    //这里写检测的算法
+    //这里写检测的算法
+    //
+
+    if (isDanger)
+    {
+        tx_mutex_get(&obstacle_mutex, TX_WAIT_FOREVER);
+        detected_obstacle.distance = min_distance;
+        detected_obstacle.angle_deg = min_angle;
+        detected_obstacle.width_deg = total_width;
+        detected_obstacle.height_cm = (max_intensity / 100.0f) * 200.0f;
+        detected_obstacle.intensity = (uint8_t)max_intensity;
+        tx_mutex_put(&obstacle_mutex);
+
+        tx_semaphore_put(&obstacle_detected_semaphore);      
     }
 }

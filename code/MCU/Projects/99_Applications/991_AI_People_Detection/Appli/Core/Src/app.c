@@ -101,7 +101,9 @@ void app_run(void)
     tx_semaphore_create(&isp_semaphore, NULL, 0);
     tx_semaphore_create(&display.update, NULL, 0);
     tx_semaphore_create(&lidar_data_ready, NULL, 0);
+    tx_semaphore_create(&obstacle_detected_semaphore, NULL, 0);
     tx_mutex_create(&display.lock, NULL, TX_INHERIT);
+    tx_mutex_create(&obstacle_mutex, NULL, TX_INHERIT);
 
     app_camera_display_pipe_start(app_lcd_get_bg_buffer(), CMW_MODE_CONTINUOUS);
 
@@ -387,6 +389,46 @@ static VOID app_net_thread_entry(unsigned long id)
     
     while (1)
     {
-        tx_thread_sleep(1000);
+        tx_semaphore_get(&obstacle_detected_semaphore, TX_WAIT_FOREVER);
+        
+        tx_mutex_get(&obstacle_mutex, TX_WAIT_FOREVER);
+        app_lidar_obstacle_t obstacle = detected_obstacle;
+        tx_mutex_put(&obstacle_mutex);
+        
+        tx_mutex_get(&display.lock, TX_WAIT_FOREVER);
+        int nb_detect = display.info.nb_detect;
+        od_pp_outBuffer_t detect_copy[AI_OBJDETECT_YOLOV2_PP_MAX_BOXES_LIMIT];
+        for (int i = 0; i < nb_detect && i < AI_OBJDETECT_YOLOV2_PP_MAX_BOXES_LIMIT; i++)
+        {
+            detect_copy[i] = display.info.detects[i];
+        }
+        tx_mutex_put(&display.lock);
+        
+        if (nb_detect > 0)
+        {
+            printf("Net Thread: Camera confirmed obstacle, reporting...\r\n");
+            
+            app_net_detection_t detection;
+            detection.event_time = HAL_GetTick();
+            detection.severity = (obstacle.distance < 1000) ? 3 : (obstacle.distance < 2000) ? 2 : 1;
+            
+            sprintf(detection.description, "Obstacle detected: distance=%.1fcm, angle=%.1fdeg, width=%.1fdeg, height=%.1fcm",
+                    obstacle.distance, obstacle.angle_deg, obstacle.width_deg, obstacle.height_cm);
+            
+            strcpy(detection.image_ids, "");
+            
+            if (app_net_post_detection(&detection))
+            {
+                printf("Net Thread: Detection reported successfully\r\n");
+            }
+            else
+            {
+                printf("Net Thread: Failed to report detection\r\n");
+            }
+        }
+        else
+        {
+            printf("Net Thread: Camera did not confirm obstacle, skipping\r\n");
+        }
     }
 }

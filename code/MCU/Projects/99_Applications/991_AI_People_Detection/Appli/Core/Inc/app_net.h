@@ -65,6 +65,7 @@ int app_net_send_heartbeat(void);
 int app_net_get_commands(void);
 int app_net_post_detection(app_net_detection_t* detection);
 int app_net_upload_image(int event_id, const uint8_t* image_data, uint32_t image_size);
+int app_net_upload_image_rgb565(int event_id, const uint8_t* image_data, uint32_t image_size, uint16_t width, uint16_t height);
 void app_net_register_command_callback(app_net_command_callback_t callback);
 
 #endif

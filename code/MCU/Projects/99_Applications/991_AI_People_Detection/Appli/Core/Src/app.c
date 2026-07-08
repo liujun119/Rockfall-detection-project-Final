@@ -417,9 +417,23 @@ static VOID app_net_thread_entry(unsigned long id)
             
             strcpy(detection.image_ids, "");
             
-            if (app_net_post_detection(&detection))
+            int event_id = app_net_post_detection(&detection);
+            if (event_id > 0)
             {
-                printf("Net Thread: Detection reported successfully\r\n");
+                printf("Net Thread: Detection reported successfully, event_id=%d\r\n", event_id);
+                
+                printf("Net Thread: Uploading RGB565 image...\r\n");
+                uint8_t *image_buffer = app_lcd_get_bg_buffer();
+                uint32_t image_size = LCD_BG_WIDTH * LCD_BG_HEIGHT * 2;
+                
+                if (app_net_upload_image_rgb565(event_id, image_buffer, image_size, LCD_BG_WIDTH, LCD_BG_HEIGHT))
+                {
+                    printf("Net Thread: RGB565 image uploaded successfully\r\n");
+                }
+                else
+                {
+                    printf("Net Thread: Failed to upload RGB565 image\r\n");
+                }
             }
             else
             {

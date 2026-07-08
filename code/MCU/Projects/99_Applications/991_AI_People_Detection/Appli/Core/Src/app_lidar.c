@@ -34,6 +34,14 @@ uint8_t g_objects_num = 0; // 当前检测到的异物总数
 LD19_Point_T g_lidar_pkg[LD19_POINTS_PER_PACK] = {0};
 extern LD19_Frame_T g_lidar_raw_frame;
 TX_SEMAPHORE lidar_data_ready;
+TX_SEMAPHORE obstacle_detected_semaphore;
+TX_MUTEX obstacle_mutex;
+app_lidar_obstacle_t detected_obstacle;
+
+#define OBSTACLE_MIN_DISTANCE 50
+#define OBSTACLE_MAX_DISTANCE 5000
+#define OBSTACLE_MIN_INTENSITY 30
+#define OBSTACLE_ANGLE_THRESHOLD 5.0f
 
 // 如果项目里没有重定向 printf 导致报错，请注释下面这行，并把代码里的 printf 改为你工程的打印函数
 // extern UART_HandleTypeDef huart1;
@@ -254,4 +262,19 @@ void app_lidar_process(void)
             last_packet_angle = angle;
         }
     }
+
+}
+
+void app_lidar_notify_obstacle_detected(float min_distance,float min_angle,
+    float total_width,float max_intensity)
+{
+        tx_mutex_get(&obstacle_mutex, TX_WAIT_FOREVER);
+        detected_obstacle.distance = min_distance;
+        detected_obstacle.angle_deg = min_angle;
+        detected_obstacle.width_deg = total_width;
+        detected_obstacle.height_cm = (max_intensity / 100.0f) * 200.0f;
+        detected_obstacle.intensity = (uint8_t)max_intensity;
+        tx_mutex_put(&obstacle_mutex);
+
+        tx_semaphore_put(&obstacle_detected_semaphore);
 }

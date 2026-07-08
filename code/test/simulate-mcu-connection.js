@@ -3,8 +3,8 @@ const axios = require('axios');
 const API_BASE_URL = 'http://localhost:8000/api';
 
 // 使用已知的测试设备信息
-const DEVICE_ID = 220865;
-const DEVICE_PINCODE = 'dd53fdca';
+const DEVICE_ID = 278836;
+const DEVICE_PINCODE = '3ca4f14a';
 
 let deviceToken = '';
 let heartbeatInterval = null;

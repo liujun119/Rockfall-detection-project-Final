@@ -27,6 +27,7 @@
 #include "app_cpuload.h"
 #include "app_postprocess.h"
 #include "app_lidar.h"
+#include "app_net.h"
 #include "tx_api.h"
 #include "cmw_camera.h"
 #include "ll_aton_runtime.h"
@@ -63,12 +64,16 @@ static TX_THREAD isp_thread;
 static UCHAR isp_thread_stack[4096];
 static TX_THREAD lidar_thread;
 static UCHAR lidar_thread_stack[4096];
+static TX_THREAD net_thread;
+static UCHAR net_thread_stack[4096];
 
 static VOID nn_thread_entry(ULONG id);
 static VOID pp_thread_entry(ULONG id);
 static VOID dp_thread_entry(ULONG id);
 static VOID isp_thread_entry(ULONG id);
 static VOID lidar_thread_entry(ULONG id);
+static VOID app_net_thread_entry(ULONG id);
+static void app_net_command_handler(const char* command);
 
 static app_display_t display;
 
@@ -96,7 +101,9 @@ void app_run(void)
     tx_semaphore_create(&isp_semaphore, NULL, 0);
     tx_semaphore_create(&display.update, NULL, 0);
     tx_semaphore_create(&lidar_data_ready, NULL, 0);
+    tx_semaphore_create(&obstacle_detected_semaphore, NULL, 0);
     tx_mutex_create(&display.lock, NULL, TX_INHERIT);
+    tx_mutex_create(&obstacle_mutex, NULL, TX_INHERIT);
 
     app_camera_display_pipe_start(app_lcd_get_bg_buffer(), CMW_MODE_CONTINUOUS);
 
@@ -105,6 +112,7 @@ void app_run(void)
     tx_thread_create(&dp_thread, "DP Thread", dp_thread_entry, 0, dp_thread_stack, sizeof(dp_thread_stack), TX_MAX_PRIORITIES - 2, TX_MAX_PRIORITIES - 2, 10, TX_AUTO_START);
     tx_thread_create(&isp_thread, "ISP Thread", isp_thread_entry, 0, isp_thread_stack, sizeof(isp_thread_stack), TX_MAX_PRIORITIES - 4, TX_MAX_PRIORITIES - 4, 10, TX_AUTO_START);
     tx_thread_create(&lidar_thread, "Lidar Thread", lidar_thread_entry, 0, lidar_thread_stack, sizeof(lidar_thread_stack), TX_MAX_PRIORITIES - 4, TX_MAX_PRIORITIES - 4, 10, TX_AUTO_START);
+    tx_thread_create(&net_thread, "Net Thread", app_net_thread_entry, 0, net_thread_stack, sizeof(net_thread_stack), TX_MAX_PRIORITIES - 5, TX_MAX_PRIORITIES - 5, 10, TX_AUTO_START);
 }
 
 static void app_camera_display_pipe_vsync_cb(void)
@@ -347,4 +355,94 @@ static void app_display_network_output(app_display_info_t *display_info)
     }
 
     app_lcd_draw_area_commit();
+}
+
+static void app_net_command_handler(const char* command)
+{
+    printf("Processing command: %s\r\n", command);
+    
+    if (strstr(command, "camera_trigger") != NULL)
+    {
+        printf("Command: Camera trigger\r\n");
+    }
+    else if (strstr(command, "config_update") != NULL)
+    {
+        printf("Command: Configuration update\r\n");
+    }
+    else if (strstr(command, "lidar_adjust") != NULL)
+    {
+        printf("Command: Lidar adjustment\r\n");
+    }
+    else
+    {
+        printf("Unknown command\r\n");
+    }
+}
+
+static VOID app_net_thread_entry(unsigned long id)
+{
+    printf("Net Thread: Starting network thread\r\n");
+    
+    app_net_register_command_callback(app_net_command_handler);
+    
+    printf("Net Thread: Command handler registered\r\n");
+    
+    while (1)
+    {
+        tx_semaphore_get(&obstacle_detected_semaphore, TX_WAIT_FOREVER);
+        
+        tx_mutex_get(&obstacle_mutex, TX_WAIT_FOREVER);
+        app_lidar_obstacle_t obstacle = detected_obstacle;
+        tx_mutex_put(&obstacle_mutex);
+        
+        tx_mutex_get(&display.lock, TX_WAIT_FOREVER);
+        int nb_detect = display.info.nb_detect;
+        od_pp_outBuffer_t detect_copy[AI_OBJDETECT_YOLOV2_PP_MAX_BOXES_LIMIT];
+        for (int i = 0; i < nb_detect && i < AI_OBJDETECT_YOLOV2_PP_MAX_BOXES_LIMIT; i++)
+        {
+            detect_copy[i] = display.info.detects[i];
+        }
+        tx_mutex_put(&display.lock);
+        
+        if (nb_detect > 0)
+        {
+            printf("Net Thread: Camera confirmed obstacle, reporting...\r\n");
+            
+            app_net_detection_t detection;
+            detection.event_time = HAL_GetTick();
+            detection.severity = (obstacle.distance < 1000) ? 3 : (obstacle.distance < 2000) ? 2 : 1;
+            
+            sprintf(detection.description, "Obstacle detected: distance=%.1fcm, angle=%.1fdeg, width=%.1fdeg, height=%.1fcm",
+                    obstacle.distance, obstacle.angle_deg, obstacle.width_deg, obstacle.height_cm);
+            
+            strcpy(detection.image_ids, "");
+            
+            int event_id = app_net_post_detection(&detection);
+            if (event_id > 0)
+            {
+                printf("Net Thread: Detection reported successfully, event_id=%d\r\n", event_id);
+                
+                printf("Net Thread: Uploading RGB565 image...\r\n");
+                uint8_t *image_buffer = app_lcd_get_bg_buffer();
+                uint32_t image_size = LCD_BG_WIDTH * LCD_BG_HEIGHT * 2;
+                
+                if (app_net_upload_image_rgb565(event_id, image_buffer, image_size, LCD_BG_WIDTH, LCD_BG_HEIGHT))
+                {
+                    printf("Net Thread: RGB565 image uploaded successfully\r\n");
+                }
+                else
+                {
+                    printf("Net Thread: Failed to upload RGB565 image\r\n");
+                }
+            }
+            else
+            {
+                printf("Net Thread: Failed to report detection\r\n");
+            }
+        }
+        else
+        {
+            printf("Net Thread: Camera did not confirm obstacle, skipping\r\n");
+        }
+    }
 }

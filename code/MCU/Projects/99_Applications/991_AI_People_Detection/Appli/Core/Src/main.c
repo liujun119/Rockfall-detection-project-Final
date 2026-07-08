@@ -53,6 +53,26 @@
 
 /* Private variables ---------------------------------------------------------*/
 
+#if defined ( __ICCARM__ )
+#pragma location=0x341F8000
+ETH_DMADescTypeDef  DMARxDscrTab[ETH_DMA_RX_CH_CNT][ETH_RX_DESC_CNT];
+#pragma location=0x341F80C0
+ETH_DMADescTypeDef  DMATxDscrTab[ETH_DMA_TX_CH_CNT][ETH_TX_DESC_CNT];
+
+#elif defined ( __CC_ARM )
+
+__attribute__((at(0x341F8000))) ETH_DMADescTypeDef  DMARxDscrTab[ETH_DMA_RX_CH_CNT][ETH_RX_DESC_CNT];
+__attribute__((at(0x341F80C0))) ETH_DMADescTypeDef  DMATxDscrTab[ETH_DMA_TX_CH_CNT][ETH_TX_DESC_CNT];
+
+#elif defined ( __GNUC__ )
+
+ETH_DMADescTypeDef DMARxDscrTab[ETH_DMA_RX_CH_CNT][ETH_RX_DESC_CNT] __attribute__((section(".RxDecripSection")));
+ETH_DMADescTypeDef DMATxDscrTab[ETH_DMA_TX_CH_CNT][ETH_TX_DESC_CNT] __attribute__((section(".TxDecripSection")));
+#endif
+
+ETH_TxPacketConfig TxConfig;
+ETH_HandleTypeDef heth1;
+
 DMA2D_HandleTypeDef hdma2d;
 
 I2C_HandleTypeDef hi2c2;
@@ -450,6 +470,7 @@ static void SystemIsolation_Config(void)
   HAL_RIF_RIMC_ConfigMasterAttributes(RIF_MASTER_INDEX_LTDC1, &RIMC_master);
   HAL_RIF_RIMC_ConfigMasterAttributes(RIF_MASTER_INDEX_LTDC2, &RIMC_master);
   HAL_RIF_RIMC_ConfigMasterAttributes(RIF_MASTER_INDEX_NPU, &RIMC_master);
+  HAL_RIF_RIMC_ConfigMasterAttributes(RIF_MASTER_INDEX_ETH1, &RIMC_master);
 
   /*RISUP configuration*/
   HAL_RIF_RISC_SetSlaveSecureAttributes(RIF_RISC_PERIPH_INDEX_DCMIPP, RIF_ATTRIBUTE_SEC | RIF_ATTRIBUTE_PRIV);
@@ -458,6 +479,7 @@ static void SystemIsolation_Config(void)
   HAL_RIF_RISC_SetSlaveSecureAttributes(RIF_RISC_PERIPH_INDEX_LTDCL1, RIF_ATTRIBUTE_SEC | RIF_ATTRIBUTE_PRIV);
   HAL_RIF_RISC_SetSlaveSecureAttributes(RIF_RISC_PERIPH_INDEX_LTDCL2, RIF_ATTRIBUTE_SEC | RIF_ATTRIBUTE_PRIV);
   HAL_RIF_RISC_SetSlaveSecureAttributes(RIF_RISC_PERIPH_INDEX_NPU, RIF_ATTRIBUTE_SEC | RIF_ATTRIBUTE_PRIV);
+  HAL_RIF_RISC_SetSlaveSecureAttributes(RIF_RISC_PERIPH_INDEX_ETH1, RIF_ATTRIBUTE_SEC | RIF_ATTRIBUTE_PRIV);
 
   /* RIF-Aware IPs Config */
 
@@ -471,9 +493,19 @@ static void SystemIsolation_Config(void)
   HAL_GPIO_ConfigPinAttributes(GPIOE, GPIO_PIN_5, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
   HAL_GPIO_ConfigPinAttributes(GPIOE, GPIO_PIN_6, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
   HAL_GPIO_ConfigPinAttributes(GPIOE, GPIO_PIN_10, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOF, GPIO_PIN_4, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOF, GPIO_PIN_5, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOF, GPIO_PIN_7, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOF, GPIO_PIN_10, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOF, GPIO_PIN_11, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOF, GPIO_PIN_12, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOF, GPIO_PIN_13, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOF, GPIO_PIN_14, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOF, GPIO_PIN_15, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
   HAL_GPIO_ConfigPinAttributes(GPIOG, GPIO_PIN_4, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
   HAL_GPIO_ConfigPinAttributes(GPIOG, GPIO_PIN_6, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
   HAL_GPIO_ConfigPinAttributes(GPIOG, GPIO_PIN_10, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
+  HAL_GPIO_ConfigPinAttributes(GPIOH, GPIO_PIN_5, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
   HAL_GPIO_ConfigPinAttributes(GPION, GPIO_PIN_0, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
   HAL_GPIO_ConfigPinAttributes(GPION, GPIO_PIN_1, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
   HAL_GPIO_ConfigPinAttributes(GPION, GPIO_PIN_2, GPIO_PIN_SEC | GPIO_PIN_NPRIV);
@@ -730,6 +762,37 @@ static void MX_GPIO_Init(void)
   /* USER CODE END MX_GPIO_Init_2 */
 }
 
+void MX_ETH1_Init(void)
+{
+  static uint8_t MACAddr[6];
+
+  heth1.Instance = ETH1;
+  MACAddr[0] = 0x00;
+  MACAddr[1] = 0x80;
+  MACAddr[2] = 0xE0;
+  MACAddr[3] = 0x00;
+  MACAddr[4] = 0x10;
+  MACAddr[5] = 0x00;
+  heth1.Init.MACAddr = &MACAddr[0];
+  heth1.Init.MediaInterface = HAL_ETH_RMII_MODE;
+  for (int ch = 0; ch < ETH_DMA_CH_CNT; ch++)
+  {
+    heth1.Init.TxDesc[ch] = DMATxDscrTab[ch];
+    heth1.Init.RxDesc[ch] = DMARxDscrTab[ch];
+  }
+  heth1.Init.RxBuffLen = 1536;
+
+  if (HAL_ETH_Init(&heth1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+
+  memset(&TxConfig, 0, sizeof(ETH_TxPacketConfig));
+  TxConfig.Attributes = ETH_TX_PACKETS_FEATURES_CSUM | ETH_TX_PACKETS_FEATURES_CRCPAD;
+  TxConfig.ChecksumCtrl = ETH_CHECKSUM_IPHDR_PAYLOAD_INSERT_PHDR_CALC;
+  TxConfig.CRCPadCtrl = ETH_CRC_PAD_INSERT;
+}
+
 /* USER CODE BEGIN 4 */
 VOID tx_application_define(VOID *first_unused_memory)
 {
@@ -758,6 +821,7 @@ static VOID main_thread_entry(ULONG id)
 #endif
   MX_USART1_UART_Init();
   MX_RAMCFG_Init();
+  MX_ETH1_Init();
   SystemIsolation_Config();
 
 #ifdef DEBUG

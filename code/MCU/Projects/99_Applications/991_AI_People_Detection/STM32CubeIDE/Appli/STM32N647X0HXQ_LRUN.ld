@@ -156,6 +156,27 @@ SECTIONS
     __enoncacheable = .;  /* create symbol for end of section */
   } > RAM
 
+  .RxDecripSection :
+  {
+    . = ALIGN(4);
+    *(.RxDecripSection)
+    . = ALIGN(4);
+  } > RAM
+
+  .TxDecripSection :
+  {
+    . = ALIGN(4);
+    *(.TxDecripSection)
+    . = ALIGN(4);
+  } > RAM
+
+  .NetXPoolSection :
+  {
+    . = ALIGN(4);
+    *(.NetXPoolSection)
+    . = ALIGN(4);
+  } > RAM
+
   .gnu.sgstubs :
   {
     . = ALIGN(4);

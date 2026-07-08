@@ -23,7 +23,6 @@ extern TX_MUTEX obstacle_mutex;
 extern app_lidar_obstacle_t detected_obstacle;
 
 void app_lidar_process(void);
-void app_lidar_detect_obstacle(void);
 
 #ifdef __cplusplus
 }

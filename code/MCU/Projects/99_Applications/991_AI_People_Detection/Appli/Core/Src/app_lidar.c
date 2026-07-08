@@ -47,31 +47,12 @@ void app_lidar_process(void)
         g_lidar_pkg[i].intensity = intensity;
     }
 
-    app_lidar_detect_obstacle();
 }
 
-void app_lidar_detect_obstacle(void)
+//调用这个方法通知主程序有障碍物检测到
+void app_lidar_notify_obstacle_detected(float min_distance,float min_angle,
+    float total_width,float max_intensity)
 {
-    int isDanger = 0;
-
-    float min_distance = OBSTACLE_MAX_DISTANCE;
-    float min_angle = 0;
-    float total_width = 0;
-    int obstacle_points = 0;
-    float max_intensity = 0;
-
-    //这里写检测的算法
-    //这里写检测的算法
-    //这里写检测的算法
-    //这里写检测的算法
-    //这里写检测的算法
-    //这里写检测的算法
-    //这里写检测的算法
-    //这里写检测的算法
-    //
-
-    if (isDanger)
-    {
         // 记录检测到的障碍物信息
         tx_mutex_get(&obstacle_mutex, TX_WAIT_FOREVER);
         detected_obstacle.distance = min_distance;
@@ -82,6 +63,5 @@ void app_lidar_detect_obstacle(void)
         tx_mutex_put(&obstacle_mutex);
 
         // 通知主程序有障碍物检测到
-        tx_semaphore_put(&obstacle_detected_semaphore);      
-    }
+        tx_semaphore_put(&obstacle_detected_semaphore); 
 }

@@ -4,6 +4,5 @@
 #include "tx_api.h"
 
 VOID tx_application_define(VOID *first_unused_memory);
-UINT app_azure_rtos_init_net(void);
 
 #endif

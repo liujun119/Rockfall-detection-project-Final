@@ -34,8 +34,7 @@
 #include "ld19_bsp.h"
 
 #define NX_APP_MEM_POOL_SIZE    (30 * 1024)
-
-__ALIGN_BEGIN static UCHAR nx_byte_pool_buffer[NX_APP_MEM_POOL_SIZE] __attribute__((section(".NetXPoolSection"))) __ALIGN_END;
+static UCHAR nx_byte_pool_buffer[NX_APP_MEM_POOL_SIZE];
 static TX_BYTE_POOL nx_app_byte_pool;
 
 typedef struct {
@@ -58,26 +57,6 @@ static TX_SEMAPHORE isp_semaphore;
 static void app_camera_display_pipe_vsync_cb(void);
 static void app_camera_display_pipe_frame_cb(void);
 static void app_camera_nn_pipe_frame_cb(void);
-
-static UINT app_net_stack_init(void)
-{
-    UINT status;
-    VOID *memory_ptr;
-
-    if (tx_byte_pool_create(&nx_app_byte_pool, "NetXDuo App Memory Pool", nx_byte_pool_buffer, NX_APP_MEM_POOL_SIZE) != TX_SUCCESS)
-    {
-        return TX_POOL_ERROR;
-    }
-
-    memory_ptr = (VOID *)&nx_app_byte_pool;
-    status = app_net_init(memory_ptr);
-    if (status != TX_SUCCESS)
-    {
-        return status;
-    }
-
-    return TX_SUCCESS;
-}
 
 static TX_THREAD nn_thread;
 static UCHAR nn_thread_stack[4096];
@@ -130,9 +109,10 @@ void app_run(void)
     tx_mutex_create(&display.lock, NULL, TX_INHERIT);
     tx_mutex_create(&obstacle_mutex, NULL, TX_INHERIT);
 
-    if (app_net_stack_init() != TX_SUCCESS)
+    if (tx_byte_pool_create(&nx_app_byte_pool, "NetXDuo App Memory Pool", nx_byte_pool_buffer, NX_APP_MEM_POOL_SIZE) == TX_SUCCESS)
     {
-        //Error_Handler();
+        VOID *memory_ptr = (VOID *)&nx_app_byte_pool;
+        app_net_init(memory_ptr);
     }
 
     app_camera_display_pipe_start(app_lcd_get_bg_buffer(), CMW_MODE_CONTINUOUS);

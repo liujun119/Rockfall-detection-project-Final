@@ -4,6 +4,6 @@
 #define USE_STATIC_ALLOCATION                 1U
 
 #define TX_APP_MEM_POOL_SIZE                  (1024 * 32)
-#define NX_APP_MEM_POOL_SIZE                  (30 * 1024)
+#define NX_APP_MEM_POOL_SIZE                  (1024 * 64)
 
 #endif

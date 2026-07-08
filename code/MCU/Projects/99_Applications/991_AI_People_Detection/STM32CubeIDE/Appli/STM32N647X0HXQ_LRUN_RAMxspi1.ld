@@ -192,21 +192,6 @@ SECTIONS
   } >RAM
 
   /* External RAM */
-  .tcp_sec (NOLOAD) :
-  {
-    . = ABSOLUTE(0x341F8000);
-    *(.RxDecripSection)
-    . = ABSOLUTE(0x341F80C0);
-    *(.TxDecripSection)
-  } >RAM
-
-  .nx_sec (NOLOAD):
-  {
-    . = ABSOLUTE(0x341F8180);
-    *(.NetXPoolSection)
-
-  } >RAM
-
   .EXTRAM (NOLOAD) :
   {
     . = ALIGN(8);

@@ -46,6 +46,8 @@ void app_lidar_process(void)
         g_lidar_pkg[i].distance = distance;
         g_lidar_pkg[i].intensity = intensity;
     }
+
+    app_lidar_detect_obstacle();
 }
 
 void app_lidar_detect_obstacle(void)
@@ -70,6 +72,7 @@ void app_lidar_detect_obstacle(void)
 
     if (isDanger)
     {
+        // 记录检测到的障碍物信息
         tx_mutex_get(&obstacle_mutex, TX_WAIT_FOREVER);
         detected_obstacle.distance = min_distance;
         detected_obstacle.angle_deg = min_angle;
@@ -78,6 +81,7 @@ void app_lidar_detect_obstacle(void)
         detected_obstacle.intensity = (uint8_t)max_intensity;
         tx_mutex_put(&obstacle_mutex);
 
+        // 通知主程序有障碍物检测到
         tx_semaphore_put(&obstacle_detected_semaphore);      
     }
 }

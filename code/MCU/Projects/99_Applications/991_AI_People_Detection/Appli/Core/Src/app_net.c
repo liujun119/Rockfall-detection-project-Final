@@ -445,6 +445,249 @@ int app_net_post_detection(app_net_detection_t* detection)
     return 0;
 }
 
+int app_net_upload_image(int event_id, const uint8_t* image_data, uint32_t image_size)
+{
+    tx_mutex_get(&net_context.lock, TX_WAIT_FOREVER);
+    if (!net_context.is_connected || strlen(net_context.device_token) == 0)
+    {
+        tx_mutex_put(&net_context.lock);
+        return 0;
+    }
+    char token_copy[NET_TOKEN_SIZE];
+    strcpy(token_copy, net_context.device_token);
+    tx_mutex_put(&net_context.lock);
+    
+    NX_TCP_SOCKET tcp_socket;
+    UINT ret;
+    NX_PACKET *request_packet;
+    NX_PACKET *response_packet;
+    char boundary[] = "----WebKitFormBoundary7MA4YWxkTrZu0gW";
+    char request_buffer[512];
+    char response[NET_RESPONSE_SIZE] = {0};
+    ULONG bytes_read;
+    int total_read = 0;
+    int header_found = 0;
+    uint32_t sent_bytes = 0;
+    
+    ret = nx_tcp_socket_create(&ip_instance, &tcp_socket, "Image Upload Socket", 
+                               NX_IP_NORMAL, NX_FRAGMENT_OKAY, NX_IP_TIME_TO_LIVE, 
+                               512, NX_NULL, NX_NULL);
+    if (ret != NX_SUCCESS)
+    {
+        printf("nx_tcp_socket_create failed: %d\r\n", ret);
+        return 0;
+    }
+    
+    ret = nx_tcp_client_socket_connect(&tcp_socket, NET_SERVER_IP, NET_SERVER_PORT, NX_IP_PERIODIC_RATE * 10);
+    if (ret != NX_SUCCESS)
+    {
+        printf("nx_tcp_client_socket_connect failed: %d\r\n", ret);
+        nx_tcp_socket_delete(&tcp_socket);
+        return 0;
+    }
+    
+    sprintf(request_buffer, 
+            "POST /api/mcu/uploads/image HTTP/1.1\r\n"
+            "Host: %lu.%lu.%lu.%lu:%u\r\n"
+            "Content-Type: multipart/form-data; boundary=%s\r\n"
+            "Authorization: Bearer %s\r\n"
+            "Connection: keep-alive\r\n"
+            "\r\n",
+            (NET_SERVER_IP >> 24) & 0xFF, (NET_SERVER_IP >> 16) & 0xFF, 
+            (NET_SERVER_IP >> 8) & 0xFF, NET_SERVER_IP & 0xFF, NET_SERVER_PORT,
+            boundary,
+            token_copy);
+    
+    ret = nx_packet_allocate(&packet_pool, &request_packet, NX_TCP_PACKET, TX_WAIT_FOREVER);
+    if (ret != NX_SUCCESS)
+    {
+        printf("nx_packet_allocate failed: %d\r\n", ret);
+        nx_tcp_socket_delete(&tcp_socket);
+        return 0;
+    }
+    
+    ret = nx_packet_data_append(request_packet, (VOID *)request_buffer, strlen(request_buffer), 
+                                 &packet_pool, TX_WAIT_FOREVER);
+    if (ret != NX_SUCCESS)
+    {
+        printf("nx_packet_data_append failed: %d\r\n", ret);
+        nx_packet_release(request_packet);
+        nx_tcp_socket_delete(&tcp_socket);
+        return 0;
+    }
+    
+    ret = nx_tcp_socket_send(&tcp_socket, request_packet, NX_IP_PERIODIC_RATE * 10);
+    if (ret != NX_SUCCESS)
+    {
+        printf("nx_tcp_socket_send failed: %d\r\n", ret);
+        nx_packet_release(request_packet);
+        nx_tcp_socket_delete(&tcp_socket);
+        return 0;
+    }
+    
+    sprintf(request_buffer, 
+            "--%s\r\n"
+            "Content-Disposition: form-data; name=\"device_id\"\r\n"
+            "\r\n"
+            "%d\r\n"
+            "--%s\r\n"
+            "Content-Disposition: form-data; name=\"event_id\"\r\n"
+            "\r\n"
+            "%d\r\n"
+            "--%s\r\n"
+            "Content-Disposition: form-data; name=\"image\"; filename=\"detection.jpg\"\r\n"
+            "Content-Type: image/jpeg\r\n"
+            "\r\n",
+            boundary, NET_DEVICE_ID,
+            boundary, event_id,
+            boundary);
+    
+    ret = nx_packet_allocate(&packet_pool, &request_packet, NX_TCP_PACKET, TX_WAIT_FOREVER);
+    if (ret != NX_SUCCESS)
+    {
+        printf("nx_packet_allocate failed: %d\r\n", ret);
+        nx_tcp_socket_delete(&tcp_socket);
+        return 0;
+    }
+    
+    ret = nx_packet_data_append(request_packet, (VOID *)request_buffer, strlen(request_buffer), 
+                                 &packet_pool, TX_WAIT_FOREVER);
+    if (ret != NX_SUCCESS)
+    {
+        printf("nx_packet_data_append failed: %d\r\n", ret);
+        nx_packet_release(request_packet);
+        nx_tcp_socket_delete(&tcp_socket);
+        return 0;
+    }
+    
+    ret = nx_tcp_socket_send(&tcp_socket, request_packet, NX_IP_PERIODIC_RATE * 10);
+    if (ret != NX_SUCCESS)
+    {
+        printf("nx_tcp_socket_send failed: %d\r\n", ret);
+        nx_packet_release(request_packet);
+        nx_tcp_socket_delete(&tcp_socket);
+        return 0;
+    }
+    
+    while (sent_bytes < image_size)
+    {
+        uint32_t chunk_size = image_size - sent_bytes;
+        if (chunk_size > PAYLOAD_SIZE)
+            chunk_size = PAYLOAD_SIZE;
+        
+        ret = nx_packet_allocate(&packet_pool, &request_packet, NX_TCP_PACKET, TX_WAIT_FOREVER);
+        if (ret != NX_SUCCESS)
+        {
+            printf("nx_packet_allocate failed: %d\r\n", ret);
+            nx_tcp_socket_delete(&tcp_socket);
+            return 0;
+        }
+        
+        ret = nx_packet_data_append(request_packet, (VOID *)&image_data[sent_bytes], chunk_size, 
+                                     &packet_pool, TX_WAIT_FOREVER);
+        if (ret != NX_SUCCESS)
+        {
+            printf("nx_packet_data_append failed: %d\r\n", ret);
+            nx_packet_release(request_packet);
+            nx_tcp_socket_delete(&tcp_socket);
+            return 0;
+        }
+        
+        ret = nx_tcp_socket_send(&tcp_socket, request_packet, NX_IP_PERIODIC_RATE * 10);
+        if (ret != NX_SUCCESS)
+        {
+            printf("nx_tcp_socket_send failed: %d\r\n", ret);
+            nx_packet_release(request_packet);
+            nx_tcp_socket_delete(&tcp_socket);
+            return 0;
+        }
+        
+        sent_bytes += chunk_size;
+        printf("Uploaded %lu/%lu bytes\r\n", sent_bytes, image_size);
+    }
+    
+    sprintf(request_buffer, "\r\n--%s--\r\n", boundary);
+    
+    ret = nx_packet_allocate(&packet_pool, &request_packet, NX_TCP_PACKET, TX_WAIT_FOREVER);
+    if (ret != NX_SUCCESS)
+    {
+        printf("nx_packet_allocate failed: %d\r\n", ret);
+        nx_tcp_socket_delete(&tcp_socket);
+        return 0;
+    }
+    
+    ret = nx_packet_data_append(request_packet, (VOID *)request_buffer, strlen(request_buffer), 
+                                 &packet_pool, TX_WAIT_FOREVER);
+    if (ret != NX_SUCCESS)
+    {
+        printf("nx_packet_data_append failed: %d\r\n", ret);
+        nx_packet_release(request_packet);
+        nx_tcp_socket_delete(&tcp_socket);
+        return 0;
+    }
+    
+    ret = nx_tcp_socket_send(&tcp_socket, request_packet, NX_IP_PERIODIC_RATE * 10);
+    if (ret != NX_SUCCESS)
+    {
+        printf("nx_tcp_socket_send failed: %d\r\n", ret);
+        nx_packet_release(request_packet);
+        nx_tcp_socket_delete(&tcp_socket);
+        return 0;
+    }
+    
+    while (1)
+    {
+        ret = nx_tcp_socket_receive(&tcp_socket, &response_packet, NX_IP_PERIODIC_RATE * 10);
+        if (ret != NX_SUCCESS)
+        {
+            break;
+        }
+        
+        ULONG packet_len;
+        nx_packet_length_get(response_packet, &packet_len);
+        
+        char data_buffer[PAYLOAD_SIZE];
+        nx_packet_data_retrieve(response_packet, data_buffer, &bytes_read);
+        
+        for (ULONG i = 0; i < bytes_read && total_read < sizeof(response) - 1; i++)
+        {
+            if (!header_found)
+            {
+                if (i + 3 < bytes_read && data_buffer[i] == '\r' && data_buffer[i+1] == '\n' && 
+                    data_buffer[i+2] == '\r' && data_buffer[i+3] == '\n')
+                {
+                    header_found = 1;
+                    i += 3;
+                    continue;
+                }
+            }
+            else
+            {
+                response[total_read++] = data_buffer[i];
+            }
+        }
+        
+        nx_packet_release(response_packet);
+        
+        if (header_found)
+            break;
+    }
+    
+    response[total_read] = '\0';
+    
+    nx_tcp_socket_disconnect(&tcp_socket, NX_IP_PERIODIC_RATE * 10);
+    nx_tcp_socket_delete(&tcp_socket);
+    
+    if (total_read > 0)
+    {
+        printf("Image upload response: %s\r\n", response);
+        return 1;
+    }
+    
+    printf("Image upload failed\r\n");
+    return 0;
+}
+
 void app_net_register_command_callback(app_net_command_callback_t callback)
 {
     tx_mutex_get(&net_context.lock, TX_WAIT_FOREVER);

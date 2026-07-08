@@ -29,6 +29,7 @@
 #include "app_lidar.h"
 #include "app_net.h"
 #include "tx_api.h"
+#include "app_azure_rtos.h"
 #include "cmw_camera.h"
 #include "ll_aton_runtime.h"
 #include "ld19_bsp.h"
@@ -104,6 +105,11 @@ void app_run(void)
     tx_semaphore_create(&obstacle_detected_semaphore, NULL, 0);
     tx_mutex_create(&display.lock, NULL, TX_INHERIT);
     tx_mutex_create(&obstacle_mutex, NULL, TX_INHERIT);
+
+    if (app_azure_rtos_init_net() != TX_SUCCESS)
+    {
+        Error_Handler();
+    }
 
     app_camera_display_pipe_start(app_lcd_get_bg_buffer(), CMW_MODE_CONTINUOUS);
 

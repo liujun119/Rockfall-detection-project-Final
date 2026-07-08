@@ -9,31 +9,25 @@ __ALIGN_BEGIN static UCHAR nx_byte_pool_buffer[NX_APP_MEM_POOL_SIZE] __attribute
 static TX_BYTE_POOL nx_app_byte_pool;
 #endif
 
-extern int app_net_init(void);
+extern UINT app_net_init(VOID *memory_ptr);
 
-VOID tx_application_define(VOID *first_unused_memory)
+UINT app_azure_rtos_init_net(void)
 {
 #if (USE_STATIC_ALLOCATION == 1)
     UINT status = TX_SUCCESS;
     VOID *memory_ptr;
 
-    if (tx_byte_pool_create(&tx_app_byte_pool, "ThreadX App Memory Pool", tx_byte_pool_buffer, TX_APP_MEM_POOL_SIZE) != TX_SUCCESS)
-    {
-        Error_Handler();
-    }
-
     if (tx_byte_pool_create(&nx_app_byte_pool, "NetXDuo App Memory Pool", nx_byte_pool_buffer, NX_APP_MEM_POOL_SIZE) != TX_SUCCESS)
     {
-        Error_Handler();
+        return TX_POOL_ERROR;
     }
 
     memory_ptr = (VOID *)&nx_app_byte_pool;
     status = app_net_init(memory_ptr);
     if (status != TX_SUCCESS)
     {
-        Error_Handler();
+        return status;
     }
-#else
-    TX_PARAMETER_NOT_USED(first_unused_memory);
 #endif
+    return TX_SUCCESS;
 }

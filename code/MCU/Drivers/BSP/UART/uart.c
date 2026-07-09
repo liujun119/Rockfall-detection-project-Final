@@ -19,9 +19,11 @@
  */
 
 #include "uart.h"
+#include <string.h>
 
 /* UART句柄 */
 extern UART_HandleTypeDef huart1;
+extern UART_HandleTypeDef huart3;
 
 #if UART_EN_RX
 /* 串口中断接收缓冲区 */
@@ -57,6 +59,7 @@ void uart_init(uint32_t baudrate)
  */
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
+#if UART_EN_RX
     if (huart->Instance == UART_UX)
     {
         if((g_uart_rx_sta & 0x8000) == 0)
@@ -92,6 +95,9 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 
         HAL_UART_Receive_IT(&huart1, g_rx_buffer, sizeof(g_rx_buffer));
     }
+#endif
+
+    uart3_rx_handler(huart);
 }
 #endif
 
@@ -102,7 +108,79 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
  */
 int __io_putchar(int ch)
 {
-    HAL_UART_Transmit(&huart1, (uint8_t *)&ch, 1, 0xFFFF);
+    HAL_UART_Transmit(&huart3, (uint8_t *)&ch, 1, 0xFFFF);
 
     return ch;
+}
+
+/* ========== USART3 函数 ========== */
+
+uint8_t  g_uart3_rx_buf[UART3_RX_BUF_SIZE];
+uint16_t g_uart3_rx_sta = 0;
+static uint8_t g_uart3_rx_byte;
+
+void uart3_init(void)
+{
+    HAL_UART_Receive_IT(&huart3, &g_uart3_rx_byte, 1);
+}
+
+void uart3_send_stop_signal(void)
+{
+    uint8_t stop_byte = '0';
+    uint32_t frame_size = 800 * 480 * 2;
+
+    HAL_UART_Transmit(&huart3, &stop_byte, 1, 0xFFFF);
+    HAL_UART_Transmit(&huart3, (uint8_t *)&frame_size, 4, 0xFFFF);
+}
+
+void uart3_send_bytes(const uint8_t *data, uint32_t len)
+{
+    HAL_UART_Transmit(&huart3, (uint8_t *)data, len, 0xFFFF);
+}
+
+void uart3_rx_handler(UART_HandleTypeDef *huart)
+{
+    if (huart->Instance != USART3) return;
+
+    if ((g_uart3_rx_sta & 0x8000) == 0)
+    {
+        if (g_uart3_rx_sta & 0x4000)
+        {
+            if (g_uart3_rx_byte != 0x0A)
+            {
+                g_uart3_rx_sta = 0;
+            }
+            else
+            {
+                g_uart3_rx_sta |= 0x8000;
+            }
+        }
+        else
+        {
+            if (g_uart3_rx_byte == 0x0D)
+            {
+                g_uart3_rx_sta |= 0x4000;
+            }
+            else
+            {
+                uint16_t idx = g_uart3_rx_sta & 0x3FFF;
+                if (idx < UART3_RX_BUF_SIZE - 1)
+                {
+                    g_uart3_rx_buf[idx] = g_uart3_rx_byte;
+                    g_uart3_rx_sta++;
+                }
+                else
+                {
+                    g_uart3_rx_sta = 0;
+                }
+            }
+        }
+    }
+
+    HAL_UART_Receive_IT(&huart3, &g_uart3_rx_byte, 1);
+}
+
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+    uart3_rx_handler(huart);
 }

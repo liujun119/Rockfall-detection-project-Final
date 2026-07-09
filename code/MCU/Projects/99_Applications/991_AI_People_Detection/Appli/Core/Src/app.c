@@ -28,10 +28,12 @@
 #include "app_postprocess.h"
 #include "app_lidar.h"
 #include "app_net.h"
+#include "uart.h"
 #include "tx_api.h"
 #include "cmw_camera.h"
 #include "ll_aton_runtime.h"
 #include "ld19_bsp.h"
+#include <string.h>
 
 typedef struct {
     int32_t nb_detect;
@@ -77,6 +79,22 @@ static void app_net_command_handler(const char* command);
 
 static app_display_t display;
 
+static uint8_t captured_frame[CAPTURED_FRAME_SIZE] __attribute__((aligned(32))) __attribute__((section(".EXTRAM")));
+static uint8_t detection_stopped = 0;
+static uint32_t warmup_start_tick = 0;
+static int no_person_frame_count = 0;
+static int total_person_count = 0;
+
+uint8_t *app_get_captured_frame(void)
+{
+    return captured_frame;
+}
+
+uint8_t app_is_detection_stopped(void)
+{
+    return detection_stopped;
+}
+
 LL_ATON_DECLARE_NAMED_NN_INSTANCE_AND_INTERFACE(Default);
 static uint8_t nn_input_buffers[2][NN_WIDTH * NN_HEIGHT * NN_BPP] __attribute__((aligned(32))) __attribute__((section(".EXTRAM")));
 static app_bqueue_t nn_input_queue;
@@ -104,6 +122,8 @@ void app_run(void)
     tx_semaphore_create(&obstacle_detected_semaphore, NULL, 0);
     tx_mutex_create(&display.lock, NULL, TX_INHERIT);
     tx_mutex_create(&obstacle_mutex, NULL, TX_INHERIT);
+
+    warmup_start_tick = HAL_GetTick();
 
     app_camera_display_pipe_start(app_lcd_get_bg_buffer(), CMW_MODE_CONTINUOUS);
 
@@ -211,6 +231,42 @@ static VOID pp_thread_entry(ULONG id)
             display.info.detects[i] = pp_output.pOutBuff[i];
         }
         display.info.pp_ms = nn_pp[1] - nn_pp[0];
+
+        if (!detection_stopped)
+        {
+            uint32_t elapsed = HAL_GetTick() - warmup_start_tick;
+            if (elapsed >= WARMUP_TIME_MS)
+            {
+                if (pp_output.nb_detect > 0)
+                {
+                    no_person_frame_count = 0;
+                    total_person_count = pp_output.nb_detect;
+                }
+                else
+                {
+                    total_person_count = 0;
+                    no_person_frame_count++;
+                    if (no_person_frame_count >= AUTO_STOP_FRAMES)
+                    {
+                        detection_stopped = 1;
+
+                        uint8_t *bg_buf = app_lcd_get_bg_buffer();
+                        SCB_InvalidateDCache_by_Addr((uint32_t *)bg_buf, CAPTURED_FRAME_SIZE);
+                        memcpy(captured_frame, bg_buf, CAPTURED_FRAME_SIZE);
+                        SCB_CleanDCache_by_Addr((uint32_t *)captured_frame, CAPTURED_FRAME_SIZE);
+
+                        CMW_CAMERA_Suspend(DCMIPP_PIPE2);
+
+                        uart3_send_stop_signal();
+                    }
+                }
+            }
+            else
+            {
+                total_person_count = pp_output.nb_detect;
+            }
+        }
+
         tx_mutex_put(&display.lock);
         app_bqueue_put_free(&nn_output_queue);
         tx_semaphore_ceiling_put(&display.update, 1);
@@ -326,32 +382,49 @@ static void app_display_network_output(app_display_info_t *display_info)
 
     UTIL_LCD_FillRect(0, 0, LCD_FG_WIDTH, LCD_FG_HEIGHT, 0x00000000);
 
-    app_cpuload_update(&cpuload);
-    app_cpuload_get_info(&cpuload, NULL, &cpuload_one_second, NULL);
-
-    UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "CPU load");
-    line_nb += 1;
-    UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "%.1f%%", cpuload_one_second);
-    line_nb += 2;
-    UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "Inference");
-    line_nb += 1;
-    UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "%ums", display_info->inf_ms);
-    line_nb += 2;
-    UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "FPS");
-    line_nb += 1;
-    UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "%.2f", 1000.0 / display_info->nn_period_ms);
-    line_nb += 2;
-    UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "Peoples");
-    line_nb += 1;
-    UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "%u", display_info->nb_detect);
-    line_nb += 2;
-    UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "Lidar Front");
-    line_nb += 1;
-    UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "%dmm", LD19_GetDistance(90));
-
-    for (i = 0; i < display_info->nb_detect; i++)
+    if (detection_stopped)
     {
-        app_display_detection(&display_info->detects[i]);
+        UTIL_LCD_SetTextColor(UTIL_LCD_COLOR_RED);
+        UTIL_LCD_SetFont(&Font24);
+        UTIL_LCDEx_PrintfAt(LCD_FG_WIDTH / 2, LCD_FG_HEIGHT / 2 - 12, CENTER_MODE, "STOPPED");
+        UTIL_LCD_SetFont(&Font20);
+        UTIL_LCD_SetTextColor(UTIL_LCD_COLOR_WHITE);
+    }
+    else
+    {
+        UTIL_LCD_SetTextColor(UTIL_LCD_COLOR_GREEN);
+        UTIL_LCD_SetFont(&Font20);
+        UTIL_LCDEx_PrintfAt(0, LINE(line_nb), LEFT_MODE, "People: %d", total_person_count);
+        line_nb += 2;
+        UTIL_LCD_SetTextColor(UTIL_LCD_COLOR_WHITE);
+
+        app_cpuload_update(&cpuload);
+        app_cpuload_get_info(&cpuload, NULL, &cpuload_one_second, NULL);
+
+        UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "CPU load");
+        line_nb += 1;
+        UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "%.1f%%", cpuload_one_second);
+        line_nb += 2;
+        UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "Inference");
+        line_nb += 1;
+        UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "%ums", display_info->inf_ms);
+        line_nb += 2;
+        UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "FPS");
+        line_nb += 1;
+        UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "%.2f", 1000.0 / display_info->nn_period_ms);
+        line_nb += 2;
+        UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "Peoples");
+        line_nb += 1;
+        UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "%u", display_info->nb_detect);
+        line_nb += 2;
+        UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "Lidar Front");
+        line_nb += 1;
+        UTIL_LCDEx_PrintfAt(0, LINE(line_nb), RIGHT_MODE, "%dmm", LD19_GetDistance(90));
+
+        for (i = 0; i < display_info->nb_detect; i++)
+        {
+            app_display_detection(&display_info->detects[i]);
+        }
     }
 
     app_lcd_draw_area_commit();

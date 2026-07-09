@@ -36,6 +36,8 @@
 #define RXBUFFERSIZE    1                   /* 串口中断接收缓冲区大小 */
 #define UART_REC_LEN    200                 /* 串口接收缓冲区大小 */
 
+#define UART3_RX_BUF_SIZE   256             /* USART3接收缓冲区大小 */
+
 /* 变量导出 */
 #if UART_EN_RX
 extern uint8_t g_rx_buffer[RXBUFFERSIZE];   /* 串口中断接收缓冲区 */
@@ -43,7 +45,13 @@ extern uint8_t g_uart_rx_buf[UART_REC_LEN]; /* 串口接收缓冲区 */
 extern uint16_t g_uart_rx_sta;              /* 串口接收状态标记 */
 #endif
 
+extern uint8_t  g_uart3_rx_buf[UART3_RX_BUF_SIZE];
+extern uint16_t g_uart3_rx_sta;
+
 /* 函数声明 */
 void uart_init(uint32_t baudrate);             /* 初始化串口 */
+void uart3_init(void);
+void uart3_send_stop_signal(void);
+void uart3_send_bytes(const uint8_t *data, uint32_t len);
 
 #endif

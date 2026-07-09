@@ -51,4 +51,8 @@
 #define AI_OBJDETECT_YOLOV2_PP_IOU_THRESHOLD    0.3f
 #define AI_OBJDETECT_YOLOV2_PP_MAX_BOXES_LIMIT  10
 
+#define WARMUP_TIME_MS                          5000
+#define AUTO_STOP_FRAMES                        30
+#define CAPTURED_FRAME_SIZE                     (LCD_BG_WIDTH * LCD_BG_HEIGHT * 2)
+
 #endif

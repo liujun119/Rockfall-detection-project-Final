@@ -26,6 +26,7 @@
 void app_run(void);
 void app_dcmipp_pipe_vsync_cb(void);
 void app_dcmipp_pipe_frame_cb(void);
-
+uint8_t *app_get_captured_frame(void);
+uint8_t app_is_detection_stopped(void);
 
 #endif

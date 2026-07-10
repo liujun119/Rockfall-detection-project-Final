@@ -134,7 +134,7 @@ const LoginPage = () => {
         </div>
 
         <p className="text-center text-gray-500 text-sm mt-6">
-          © 2026 吉利学院 | 铁路落石检测系统
+          © 2026 | 铁路落石检测系统
         </p>
       </div>
 

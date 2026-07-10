@@ -199,7 +199,7 @@ const Layout = () => {
                     <path d="M16 10l-2-2-6 6-4-4-4 8" />
                   </svg>
                 </div>
-                <span className="font-medium text-gray-700">吉利学院</span>
+                <span className="font-medium text-gray-700"></span>
               </div>
               <div className="text-sm text-gray-500">
                 <p>© 2026 铁路落石检测系统 | 版权所有</p>

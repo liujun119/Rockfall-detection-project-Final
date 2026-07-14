@@ -452,13 +452,33 @@ static void app_net_command_handler(const char* command)
     }
 }
 
+#if APP_TEST_MODE == APP_TEST_MODE_SERIAL
+static void app_serial_report_obstacle(app_lidar_obstacle_t* obstacle, int nb_detect)
+{
+    uint32_t timestamp = HAL_GetTick();
+    int severity = (obstacle->distance < 1000) ? 3 : (obstacle->distance < 2000) ? 2 : 1;
+    
+    printf("%s|%s|%lu|%.1f|%.1f|%.1f|%.1f|%d|0\r\n",
+           SERIAL_PROTOCOL_HEADER,
+           SERIAL_PROTOCOL_VERSION,
+           timestamp,
+           obstacle->distance,
+           obstacle->angle_deg,
+           obstacle->width_deg,
+           obstacle->height_cm,
+           severity);
+}
+#endif
+
 static VOID app_net_thread_entry(unsigned long id)
 {
     printf("Net Thread: Starting network thread\r\n");
     
+#if APP_TEST_MODE == APP_TEST_MODE_NETWORK
     app_net_register_command_callback(app_net_command_handler);
     
     printf("Net Thread: Command handler registered\r\n");
+#endif
     
     while (1)
     {
@@ -481,6 +501,7 @@ static VOID app_net_thread_entry(unsigned long id)
         {
             printf("Net Thread: Camera confirmed obstacle, reporting...\r\n");
             
+#if APP_TEST_MODE == APP_TEST_MODE_NETWORK
             app_net_detection_t detection;
             detection.event_time = HAL_GetTick();
             detection.severity = (obstacle.distance < 1000) ? 3 : (obstacle.distance < 2000) ? 2 : 1;
@@ -512,6 +533,10 @@ static VOID app_net_thread_entry(unsigned long id)
             {
                 printf("Net Thread: Failed to report detection\r\n");
             }
+#elif APP_TEST_MODE == APP_TEST_MODE_SERIAL
+            app_serial_report_obstacle(&obstacle, nb_detect);
+            printf("Net Thread: Detection reported via serial port\r\n");
+#endif
         }
         else
         {

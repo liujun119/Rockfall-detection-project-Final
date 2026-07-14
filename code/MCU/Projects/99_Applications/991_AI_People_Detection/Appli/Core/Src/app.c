@@ -452,6 +452,54 @@ static void app_net_command_handler(const char* command)
     }
 }
 
+static void app_serial_resize_rgb565(const uint8_t *src, uint8_t *dst, 
+                                       uint32_t src_width, uint32_t src_height,
+                                       uint32_t dst_width, uint32_t dst_height)
+{
+    uint32_t x_ratio = (src_width << 16) / dst_width;
+    uint32_t y_ratio = (src_height << 16) / dst_height;
+    
+    for (uint32_t y = 0; y < dst_height; y++)
+    {
+        uint32_t src_y = (y_ratio * y) >> 16;
+        for (uint32_t x = 0; x < dst_width; x++)
+        {
+            uint32_t src_x = (x_ratio * x) >> 16;
+            uint32_t src_idx = (src_y * src_width + src_x) * 2;
+            uint32_t dst_idx = (y * dst_width + x) * 2;
+            dst[dst_idx] = src[src_idx];
+            dst[dst_idx + 1] = src[src_idx + 1];
+        }
+    }
+}
+
+static void app_serial_send_detection(app_lidar_obstacle_t *obstacle, uint32_t severity)
+{
+    uint8_t *image_buffer = app_lcd_get_bg_buffer();
+    uint32_t image_size = APP_SERIAL_IMAGE_WIDTH * APP_SERIAL_IMAGE_HEIGHT * 2;
+    
+    uint8_t resized_buffer[APP_SERIAL_IMAGE_WIDTH * APP_SERIAL_IMAGE_HEIGHT * 2] __attribute__((aligned(32)));
+    app_serial_resize_rgb565(image_buffer, resized_buffer, 
+                             LCD_BG_WIDTH, LCD_BG_HEIGHT,
+                             APP_SERIAL_IMAGE_WIDTH, APP_SERIAL_IMAGE_HEIGHT);
+    
+    SCB_CleanDCache_by_Addr((uint32_t *)resized_buffer, image_size);
+    
+    printf("RFD|01|%lu|%.1f|%.1f|%.1f|%.1f|%lu|%lu\r\n",
+           HAL_GetTick(),
+           obstacle->distance,
+           obstacle->angle_deg,
+           obstacle->width_deg,
+           obstacle->height_cm,
+           (uint32_t)severity,
+           image_size);
+    
+    for (uint32_t i = 0; i < image_size; i++)
+    {
+        printf("%c", resized_buffer[i]);
+    }
+}
+
 static VOID app_net_thread_entry(unsigned long id)
 {
     printf("Net Thread: Starting network thread\r\n");
@@ -481,9 +529,16 @@ static VOID app_net_thread_entry(unsigned long id)
         {
             printf("Net Thread: Camera confirmed obstacle, reporting...\r\n");
             
+            int severity = (obstacle.distance < 1000) ? 3 : (obstacle.distance < 2000) ? 2 : 1;
+            
+#if APP_TEST_MODE == APP_TEST_MODE_SERIAL
+            printf("Net Thread: Serial test mode - sending data via UART\r\n");
+            app_serial_send_detection(&obstacle, severity);
+            printf("Net Thread: Serial data sent successfully\r\n");
+#else
             app_net_detection_t detection;
             detection.event_time = HAL_GetTick();
-            detection.severity = (obstacle.distance < 1000) ? 3 : (obstacle.distance < 2000) ? 2 : 1;
+            detection.severity = severity;
             
             sprintf(detection.description, "Obstacle detected: distance=%.1fcm, angle=%.1fdeg, width=%.1fdeg, height=%.1fcm",
                     obstacle.distance, obstacle.angle_deg, obstacle.width_deg, obstacle.height_cm);
@@ -512,6 +567,7 @@ static VOID app_net_thread_entry(unsigned long id)
             {
                 printf("Net Thread: Failed to report detection\r\n");
             }
+#endif
         }
         else
         {

@@ -55,4 +55,13 @@
 #define AUTO_STOP_FRAMES                        30
 #define CAPTURED_FRAME_SIZE                     (LCD_BG_WIDTH * LCD_BG_HEIGHT * 2)
 
+#define APP_TEST_MODE_NETWORK                   0
+#define APP_TEST_MODE_SERIAL                    1
+
+#define APP_TEST_MODE                           APP_TEST_MODE_SERIAL
+
+#define SERIAL_IMAGE_WIDTH                      320
+#define SERIAL_IMAGE_HEIGHT                     240
+#define SERIAL_IMAGE_BPP                        2
+
 #endif

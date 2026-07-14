@@ -33,6 +33,8 @@
 #include "cmw_camera.h"
 #include "ll_aton_runtime.h"
 #include "ld19_bsp.h"
+#include "IPL_resize.h"
+#include "stm32n6xx_hal_jpeg.h"
 #include <string.h>
 
 typedef struct {
@@ -105,6 +107,19 @@ static const char *nn_classes_table[NN_CLASSES] = NN_CLASSES_TABLE;
 extern uint16_t LD19_GetDistance(uint16_t angle);
 
 static app_cpuload_t cpuload;
+
+static uint8_t serial_resized_buffer[SERIAL_IMAGE_WIDTH * SERIAL_IMAGE_HEIGHT * SERIAL_IMAGE_BPP] __attribute__((aligned(32))) __attribute__((section(".EXTRAM")));
+static uint8_t serial_jpeg_buffer[32 * 1024] __attribute__((aligned(32))) __attribute__((section(".EXTRAM")));
+static uint32_t serial_jpeg_size = 0;
+static uint8_t jpeg_encode_done = 0;
+
+extern JPEG_HandleTypeDef hjpeg;
+
+void HAL_JPEG_EncodeCpltCallback(JPEG_HandleTypeDef *hjpeg);
+void HAL_JPEG_ErrorCallback(JPEG_HandleTypeDef *hjpeg);
+static uint32_t app_serial_rgb565_to_yuv420(const uint8_t *rgb565_data, uint8_t *yuv420_data, uint16_t width, uint16_t height);
+static uint32_t app_serial_encode_jpeg(const uint8_t *rgb565_data, uint16_t width, uint16_t height, uint8_t quality);
+static void app_serial_report_detection(app_lidar_obstacle_t *obstacle, int nb_detect, od_pp_outBuffer_t *detects);
 
 static void app_display_network_output(app_display_info_t *display_info);
 
@@ -430,6 +445,136 @@ static void app_display_network_output(app_display_info_t *display_info)
     app_lcd_draw_area_commit();
 }
 
+void HAL_JPEG_EncodeCpltCallback(JPEG_HandleTypeDef *hjpeg)
+{
+    serial_jpeg_size = hjpeg->JpegOutCount;
+    jpeg_encode_done = 1;
+}
+
+void HAL_JPEG_ErrorCallback(JPEG_HandleTypeDef *hjpeg)
+{
+    jpeg_encode_done = 1;
+    serial_jpeg_size = 0;
+}
+
+static uint32_t app_serial_rgb565_to_yuv420(const uint8_t *rgb565_data, uint8_t *yuv420_data, uint16_t width, uint16_t height)
+{
+    uint32_t y_size = width * height;
+    uint32_t uv_size = width * height / 4;
+    uint8_t *y_data = yuv420_data;
+    uint8_t *u_data = yuv420_data + y_size;
+    uint8_t *v_data = yuv420_data + y_size + uv_size;
+    
+    uint32_t y_idx = 0, uv_idx = 0;
+    
+    for (uint16_t y = 0; y < height; y += 2)
+    {
+        for (uint16_t x = 0; x < width; x += 2)
+        {
+            uint32_t r_sum = 0, g_sum = 0, b_sum = 0;
+            uint8_t pixel_count = 0;
+            
+            for (uint8_t dy = 0; dy < 2 && y + dy < height; dy++)
+            {
+                for (uint8_t dx = 0; dx < 2 && x + dx < width; dx++)
+                {
+                    uint32_t idx = ((y + dy) * width + (x + dx)) * 2;
+                    uint16_t rgb565 = (rgb565_data[idx] << 8) | rgb565_data[idx + 1];
+                    
+                    uint8_t r = ((rgb565 >> 11) & 0x1F) << 3;
+                    uint8_t g = ((rgb565 >> 5) & 0x3F) << 2;
+                    uint8_t b = (rgb565 & 0x1F) << 3;
+                    
+                    r_sum += r;
+                    g_sum += g;
+                    b_sum += b;
+                    
+                    int32_t y_val = (int32_t)(0.299 * r + 0.587 * g + 0.114 * b);
+                    y_data[y_idx++] = (y_val < 0) ? 0 : (y_val > 255) ? 255 : y_val;
+                    
+                    pixel_count++;
+                }
+            }
+            
+            if (pixel_count > 0)
+            {
+                r_sum /= pixel_count;
+                g_sum /= pixel_count;
+                b_sum /= pixel_count;
+                
+                int32_t u_val = (int32_t)(-0.147 * r_sum - 0.289 * g_sum + 0.436 * b_sum) + 128;
+                int32_t v_val = (int32_t)(0.615 * r_sum - 0.515 * g_sum - 0.100 * b_sum) + 128;
+                
+                u_data[uv_idx] = (u_val < 0) ? 0 : (u_val > 255) ? 255 : u_val;
+                v_data[uv_idx] = (v_val < 0) ? 0 : (v_val > 255) ? 255 : v_val;
+                uv_idx++;
+            }
+        }
+    }
+    
+    return y_size + uv_size * 2;
+}
+
+static uint32_t app_serial_encode_jpeg(const uint8_t *rgb565_data, uint16_t width, uint16_t height, uint8_t quality)
+{
+    static uint8_t yuv420_buffer[SERIAL_IMAGE_WIDTH * SERIAL_IMAGE_HEIGHT * 3 / 2] __attribute__((aligned(32))) __attribute__((section(".EXTRAM")));
+    uint32_t yuv_size;
+    JPEG_ConfTypeDef jpeg_conf;
+    
+    yuv_size = app_serial_rgb565_to_yuv420(rgb565_data, yuv420_buffer, width, height);
+    
+    jpeg_conf.ImageWidth = width;
+    jpeg_conf.ImageHeight = height;
+    jpeg_conf.ColorSpace = JPEG_YCBCR_COLORSPACE;
+    jpeg_conf.ChromaSubsampling = JPEG_420_SUBSAMPLING;
+    jpeg_conf.ImageQuality = quality;
+    
+    jpeg_encode_done = 0;
+    serial_jpeg_size = 0;
+    
+    HAL_JPEG_ConfigEncoding(&hjpeg, &jpeg_conf);
+    
+    HAL_JPEG_Encode(&hjpeg, yuv420_buffer, yuv_size, serial_jpeg_buffer, sizeof(serial_jpeg_buffer), 1000);
+    
+    while (!jpeg_encode_done)
+    {
+        tx_thread_sleep(1);
+    }
+    
+    return serial_jpeg_size;
+}
+
+static void app_serial_report_detection(app_lidar_obstacle_t *obstacle, int nb_detect, od_pp_outBuffer_t *detects)
+{
+    uint8_t *image_buffer = app_lcd_get_bg_buffer();
+    uint32_t severity = (obstacle->distance < 1000) ? 3 : (obstacle->distance < 2000) ? 2 : 1;
+    
+    IPL_resize_nearest_iu8ou8(image_buffer, serial_resized_buffer, 
+                               LCD_BG_WIDTH, LCD_BG_HEIGHT, SERIAL_IMAGE_BPP,
+                               SERIAL_IMAGE_WIDTH, SERIAL_IMAGE_HEIGHT);
+    
+    uint32_t jpeg_size = app_serial_encode_jpeg(serial_resized_buffer, SERIAL_IMAGE_WIDTH, SERIAL_IMAGE_HEIGHT, 50);
+    
+    printf("RFD|01|%lu|%lu|%.1f|%.1f|%.1f|%lu|%lu\r\n",
+           HAL_GetTick(),
+           obstacle->distance,
+           obstacle->angle_deg,
+           obstacle->width_deg,
+           obstacle->height_cm,
+           severity,
+           jpeg_size);
+    
+    for (uint32_t i = 0; i < jpeg_size; i++)
+    {
+        printf("%c", serial_jpeg_buffer[i]);
+    }
+    
+    printf("\r\n");
+    
+    printf("Serial report: distance=%lum, severity=%lu, jpeg_size=%lu bytes\r\n", 
+           obstacle->distance, severity, jpeg_size);
+}
+
 static void app_net_command_handler(const char* command)
 {
     printf("Processing command: %s\r\n", command);
@@ -456,9 +601,11 @@ static VOID app_net_thread_entry(unsigned long id)
 {
     printf("Net Thread: Starting network thread\r\n");
     
+#if APP_TEST_MODE == APP_TEST_MODE_NETWORK
     app_net_register_command_callback(app_net_command_handler);
     
     printf("Net Thread: Command handler registered\r\n");
+#endif
     
     while (1)
     {
@@ -479,6 +626,7 @@ static VOID app_net_thread_entry(unsigned long id)
         
         if (nb_detect > 0)
         {
+#if APP_TEST_MODE == APP_TEST_MODE_NETWORK
             printf("Net Thread: Camera confirmed obstacle, reporting...\r\n");
             
             app_net_detection_t detection;
@@ -512,6 +660,13 @@ static VOID app_net_thread_entry(unsigned long id)
             {
                 printf("Net Thread: Failed to report detection\r\n");
             }
+#elif APP_TEST_MODE == APP_TEST_MODE_SERIAL
+            printf("Serial Thread: Camera confirmed obstacle, reporting via serial...\r\n");
+            
+            app_serial_report_detection(&obstacle, nb_detect, detect_copy);
+            
+            printf("Serial Thread: Report sent via serial port\r\n");
+#endif
         }
         else
         {

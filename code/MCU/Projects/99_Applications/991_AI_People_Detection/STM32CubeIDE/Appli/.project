@@ -3083,6 +3083,16 @@
 			<locationURI>PARENT-5-PROJECT_LOC/Middlewares/STM32_MW_ISP/isp/Src/isp_services.c</locationURI>
 		</link>
 		<link>
+			<name>Middlewares/STM32_IMAGE_PROCESSING_LIBRARY/Inc</name>
+			<type>2</type>
+			<locationURI>PARENT-5-PROJECT_LOC/Middlewares/STM32_IMAGE_PROCESSING_LIBRARY/Inc</locationURI>
+		</link>
+		<link>
+			<name>Middlewares/STM32_IMAGE_PROCESSING_LIBRARY/Src/IPL_resize.c</name>
+			<type>1</type>
+			<locationURI>PARENT-5-PROJECT_LOC/Middlewares/STM32_IMAGE_PROCESSING_LIBRARY/Src/IPL_resize.c</locationURI>
+		</link>
+		<link>
 			<name>Middlewares/STM32_VISION_MODELS_PP/Inc/STM32_VISION_MODELS_PP</name>
 			<type>2</type>
 			<locationURI>PARENT-5-PROJECT_LOC/Middlewares/STM32_VISION_MODELS_PP/Inc</locationURI>

@@ -103,6 +103,7 @@
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares/NetXDuo/inc/Addons_DHCP}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Application/User/NetXDuo/Target}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Application/User/NetXDuo/App}&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares/STM32_IMAGE_PROCESSING_LIBRARY/Inc}&quot;"/>
 								</option>
 								<inputType id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c.1103237511" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c"/>
 							</tool>
@@ -141,7 +142,7 @@
 						</toolChain>
 					</folderInfo>
 					<sourceEntries>
-						<entry excluding="Drivers/BSP/ld19_bsp|Middlewares/AI/Lib|Drivers/CMSIS/DSP/Inc|Middlewares/STM32_VISION_MODELS_PP/Inc|Middlewares/AI/Inc|Model/Inc|Middlewares/STM32_MW_ISP/Lib|Application/User/STM32_MW_ISP/Inc|Middlewares/STM32_MW_ISP/Inc|Application/User/STM32_MW_CAMERA/Inc|Middlewares/STM32_MW_CAMERA/Inc|Utilities/lcd/Inc|Middlewares/ThreadX/Inc|Application/User/ThreadX/Inc|Drivers/BSP/Inc|Middlewares/NetXDuo/inc" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
+						<entry excluding="Drivers/BSP/ld19_bsp|Middlewares/AI/Lib|Drivers/CMSIS/DSP/Inc|Middlewares/STM32_VISION_MODELS_PP/Inc|Middlewares/AI/Inc|Model/Inc|Middlewares/STM32_MW_ISP/Lib|Application/User/STM32_MW_ISP/Inc|Middlewares/STM32_MW_ISP/Inc|Application/User/STM32_MW_CAMERA/Inc|Middlewares/STM32_MW_CAMERA/Inc|Utilities/lcd/Inc|Middlewares/ThreadX/Inc|Application/User/ThreadX/Inc|Drivers/BSP/Inc|Middlewares/NetXDuo/inc|Middlewares/STM32_IMAGE_PROCESSING_LIBRARY/Inc" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers/BSP/YT8512C"/>
 					</sourceEntries>
 				</configuration>
@@ -247,6 +248,7 @@
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares/NetXDuo/inc/Addons_DHCP}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Application/User/NetXDuo/Target}&quot;"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Application/User/NetXDuo/App}&quot;"/>
+									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Middlewares/STM32_IMAGE_PROCESSING_LIBRARY/Inc}&quot;"/>
 								</option>
 								<inputType id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c.1946987555" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c"/>
 							</tool>
@@ -285,7 +287,7 @@
 						</toolChain>
 					</folderInfo>
 					<sourceEntries>
-						<entry excluding="Drivers/BSP/ld19_bsp|Middlewares/AI/Lib|Drivers/CMSIS/DSP/Inc|Middlewares/STM32_VISION_MODELS_PP/Inc|Middlewares/AI/Inc|Model/Inc|Middlewares/STM32_MW_ISP/Lib|Application/User/STM32_MW_ISP/Inc|Middlewares/STM32_MW_ISP/Inc|Application/User/STM32_MW_CAMERA/Inc|Middlewares/STM32_MW_CAMERA/Inc|Utilities/lcd/Inc|Middlewares/ThreadX/Inc|Application/User/ThreadX/Inc|Drivers/BSP/Inc|Middlewares/NetXDuo/inc" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
+						<entry excluding="Drivers/BSP/ld19_bsp|Middlewares/AI/Lib|Drivers/CMSIS/DSP/Inc|Middlewares/STM32_VISION_MODELS_PP/Inc|Middlewares/AI/Inc|Model/Inc|Middlewares/STM32_MW_ISP/Lib|Application/User/STM32_MW_ISP/Inc|Middlewares/STM32_MW_ISP/Inc|Application/User/STM32_MW_CAMERA/Inc|Middlewares/STM32_MW_CAMERA/Inc|Utilities/lcd/Inc|Middlewares/ThreadX/Inc|Application/User/ThreadX/Inc|Drivers/BSP/Inc|Middlewares/NetXDuo/inc|Middlewares/STM32_IMAGE_PROCESSING_LIBRARY/Inc" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers/BSP/YT8512C"/>
 					</sourceEntries>
 				</configuration>
